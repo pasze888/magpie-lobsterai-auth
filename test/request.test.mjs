@@ -11,15 +11,20 @@ import {
 } from "../lib/request.mjs";
 import { magpieModel, modelInfo, rememberServerModels } from "../lib/catalog.mjs";
 
-test("all platforms send a full desktop UA with matching client hints", () => {
+test("desktop UA and client hints are consistent, never a Linux build", () => {
   const headers = requestHeaders("test-token");
   const ua = headers.get("user-agent") || "";
+  const platform = headers.get("sec-ch-ua-platform") || "";
   assert.match(ua, /LobsterAI\//);
   assert.match(ua, /Chrome\//);
   assert.match(ua, /Electron\//);
+  assert.match(ua, /(Windows NT|Macintosh)/);
   assert.match(headers.get("sec-ch-ua") || "", /"Chromium";v="150"/);
   assert.equal(headers.get("sec-ch-ua-mobile"), "?0");
-  assert.match(headers.get("sec-ch-ua-platform") || "", /^"(Windows|macOS|Linux)"$/);
+  // 官方无 Linux 版：平台只会是 Windows 或 macOS，且与 UA 一致
+  assert.match(platform, /^"(Windows|macOS)"$/);
+  if (platform === '"Windows"') assert.match(ua, /Windows NT/);
+  else assert.match(ua, /Macintosh/);
   assert.equal(headers.get("accept-language"), "zh-CN");
 });
 

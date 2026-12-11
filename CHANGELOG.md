@@ -23,10 +23,13 @@
   Claude Code official CLI、Codex CLI），移除「隐藏 DeepSeek Harness」及 `hide_dsh` 选项——官方产品
   本身就是 DSH，隐藏它只会更不像官方。
 - 并发上限 4 → 2，贴近单实例桌面端，降低被判异常的风险。
-- 所有平台的出站请求都带完整桌面端 UA（Windows/macOS/Linux 各一套 Electron 串）与配套的
+- 所有平台的出站请求都带完整桌面端 UA（Windows/macOS 两套 Electron 串）与配套的
   `sec-ch-ua` / `sec-ch-ua-mobile` / `sec-ch-ua-platform`、`accept-language`——消除 Magpie 的
-  Bun 运行时默认漏出的 `User-Agent: Bun/x` 这一最直白特征。（TLS/JA3、HTTP 版本仍由 Bun 决定，
-  请求头改不了。）
+  Bun 运行时默认漏出的 `User-Agent: Bun/x` 这一最直白特征。
+- 官方只发布 macOS(dmg) 与 Windows(nsis) 构建（`electron-builder.json` 无 linux target），
+  因此 linux 等非 win/mac 宿主伪装成 **Windows**（UA、client hints、签到 `platform` 三者一致），
+  不再发送官方不存在的 Linux 平台；可用 `LOBSTERAI_CLIENT_PLATFORM=win32|darwin` 覆盖。
+  （TLS/JA3、HTTP 版本仍由 Bun 决定，请求头改不了。）
 
 ### 修复
 
