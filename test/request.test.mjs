@@ -9,7 +9,7 @@ import {
   applyClientTrace,
   resolveThinkingLevel,
 } from "../lib/request.mjs";
-import { modelInfo, rememberServerModels } from "../lib/catalog.mjs";
+import { magpieModel, modelInfo, rememberServerModels } from "../lib/catalog.mjs";
 import { WINDOWS_CLIENT_USER_AGENT } from "../lib/constants.mjs";
 
 test("sets the observed desktop user agent on Windows", () => {
@@ -194,4 +194,56 @@ test("enterprise accounts send LobsterAI context headers", () => {
   assert.equal(headers.get("X-LobsterAI-Account-Mode"), "enterprise");
   assert.equal(headers.get("X-LobsterAI-Enterprise-Id"), "1001");
   assert.equal(headers.get("Authorization"), "Bearer access");
+});
+
+test("Kimi family strips fixed sampling; only kimi-k3 forces max", () => {
+  const k31 = JSON.parse(
+    adaptRequestBody(
+      JSON.stringify({
+        model: "kimi-k3.1-pro",
+        temperature: 0.7,
+        top_p: 0.5,
+        n: 2,
+        presence_penalty: 0.1,
+        frequency_penalty: 0.1,
+        reasoning_effort: "high",
+        messages: [
+          {
+            role: "assistant",
+            tool_calls: [{ id: "1", type: "function", function: { name: "x", arguments: "{}" } }],
+          },
+        ],
+      }),
+      "kimi-k3.1-pro",
+    ),
+  );
+  assert.equal("temperature" in k31, false);
+  assert.equal("top_p" in k31, false);
+  assert.equal("n" in k31, false);
+  assert.equal("presence_penalty" in k31, false);
+  assert.equal("frequency_penalty" in k31, false);
+  // k3.1-pro 认完整档位，不能被压成 max
+  assert.equal(k31.reasoning_effort, "high");
+  // kimi-k3 前缀家族的工具历史补 reasoning_content
+  assert.equal(k31.messages[0].reasoning_content, "");
+
+  const k3 = JSON.parse(
+    adaptRequestBody(JSON.stringify({ model: "kimi-k3", temperature: 0.7, reasoning_effort: "low" }), "kimi-k3"),
+  );
+  assert.equal("temperature" in k3, false);
+  assert.equal(k3.reasoning_effort, "max");
+});
+
+test("models without thinkingConfig use measured levels via reasoning_effort passthrough", () => {
+  rememberServerModels([{ modelId: "qwen3.8-max", modelName: "Qwen3.8 Max", supportsThinking: true }]);
+  const info = modelInfo("qwen3.8-max");
+  assert.ok(Array.isArray(info.measuredLevels) && info.measuredLevels.includes("none"));
+  const variants = magpieModel(info).variants;
+  assert.deepEqual(Object.keys(variants).sort(), ["high", "low", "max", "medium", "none", "xhigh"]);
+
+  const out = JSON.parse(
+    adaptRequestBody(JSON.stringify({ model: "qwen3.8-max", reasoning_effort: "high" }), "qwen3.8-max"),
+  );
+  assert.equal(out.reasoning_effort, "high");
+  assert.equal("lobsterai_options" in out, false);
 });

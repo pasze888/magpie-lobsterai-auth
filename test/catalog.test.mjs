@@ -57,7 +57,7 @@ test("a model that offers selectable context windows reports the largest", () =>
 test("Magpie model carries limits, images, variants and rate", () => {
   const model = magpieModel(modelInfo("glm-5.3-flash"));
   assert.equal(model.limit.context, 1_000_000);
-  assert.equal(model.limit.output, 32_768);
+  assert.equal(model.limit.output, 131_072);
   assert.equal(model.attachment, true);
   assert.equal(model.capabilities.toolcall, true);
   assert.deepEqual(model.capabilities.input.image, true);

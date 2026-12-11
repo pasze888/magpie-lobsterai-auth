@@ -3,6 +3,28 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循
 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 新增
+
+- 处理上游「永远以 SSE 作答、即使请求写了 `stream:false`」：非流式请求把分片重组成
+  一个完整的 `chat.completion`；流式请求重放窥探阶段暂存的首帧后继续转发。
+- 把藏在 200 里的 SSE 错误帧还原成真正的 HTTP 状态：`40100`→401、`40300`→403、
+  `42900`/限流措辞→429，其余→400；401 带 `X-Magpie-Sign-In: expired`。
+
+### 变更
+
+- 输出上限 32768 → 131072（实测 18 个可用模型都接受，`glm-5.3` 自报上限即 131072）。
+
+### 修复
+
+- Kimi 家族（`kimi-k3` / `kimi-k3.1-pro` / `kimi-k2.8-preview` …）整族删除被服务端固定的
+  采样参数（`temperature`/`top_p`/`n`/两个 penalty`），不再只处理 `kimi-k3`。
+- 只有 `kimi-k3` 本身把 `reasoning_effort` 固定成 `max`；`kimi-k3.1-pro` 不再被强制压成
+  `max`。工具历史的 `reasoning_content` 补齐覆盖 `kimi-k3` 前缀家族。
+- 没有 `thinkingConfig` 的模型（`qwen3.8-*`、`kimi-k3.1-pro`、`MiniMax-*`、`qwen3.7-*` 等）
+  改用逐模型实测档位，走 `reasoning_effort` 透传，不再显示成「无档位」。
+
 ## [0.4.0] - 2026-11-22
 
 ### 新增
