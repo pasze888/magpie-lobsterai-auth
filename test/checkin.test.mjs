@@ -1,3 +1,4 @@
+process.env.LOBSTERAI_INSTALLATION_UUID ||= "test-install-uuid";
 import test from "node:test";
 import assert from "node:assert/strict";
 

@@ -1,5 +1,4 @@
 import {
-  KEYFROM,
   LOGIN_TIMEOUT_MS,
   MAX_CONCURRENCY,
   MAX_SESSION_HEADER_LENGTH,
@@ -31,16 +30,15 @@ import { authorizedFetch, requestHeaders } from "./lib/request.mjs";
 import { claimDailyCheckIn } from "./lib/checkin.mjs";
 import { isExpiredCode, normalizeQuota } from "./lib/usage.mjs";
 import { firstString, parseJson } from "./lib/util.mjs";
+import { appendAttribution } from "./lib/attribution.mjs";
 
 const MODELS_PATH = "/api/models/available";
 const QUOTA_PATH = "/api/user/quota";
 const PROFILE_PATH = "/api/user/profile-summary";
 const VIRTUAL_MODELS = new Set(["yd-fast", "yd-ultra"]);
 
-function withQuery(path) {
-  const url = new URL(`${SERVER_BASE}${path}`);
-  url.searchParams.set("keyfrom", KEYFROM);
-  return url.toString();
+function withQuery(path, auth) {
+  return appendAttribution(`${SERVER_BASE}${path}`, { userId: auth?.uid });
 }
 
 function sessionHeader(value) {
@@ -55,10 +53,10 @@ async function responseJson(response) {
 
 // Campaign credits (daily check-in, new-user gift) live in profile-summary's
 // creditItems; /api/user/quota only carries the plan's own pool.
-async function readCreditProfile(ctx) {
+async function readCreditProfile(ctx, auth) {
   try {
     const response = await authorizedFetch(
-      withQuery(PROFILE_PATH),
+      withQuery(PROFILE_PATH, auth),
       { method: "GET", headers: { accept: "application/json" } },
       ctx,
     );
@@ -112,7 +110,7 @@ function authResultFromExchange(data) {
 async function validatePastedTokens(access, refresh) {
   let nextAccess = access;
   let nextRefresh = refresh;
-  let modelResponse = await fetch(withQuery(MODELS_PATH), {
+  let modelResponse = await fetch(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
     headers: requestHeaders(nextAccess),
     signal: AbortSignal.timeout(30_000),
   });
@@ -120,7 +118,7 @@ async function validatePastedTokens(access, refresh) {
     const rotated = await refreshTokens(nextRefresh);
     nextAccess = rotated.access;
     nextRefresh = rotated.refresh;
-    modelResponse = await fetch(withQuery(MODELS_PATH), {
+    modelResponse = await fetch(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
       headers: requestHeaders(nextAccess),
       signal: AbortSignal.timeout(30_000),
     });
@@ -133,7 +131,7 @@ async function validatePastedTokens(access, refresh) {
   }
   let profile = null;
   try {
-    const profileResponse = await fetch(withQuery(PROFILE_PATH), {
+    const profileResponse = await fetch(withQuery(PROFILE_PATH, { uid: accountFromAccess(nextAccess).uid }), {
       headers: requestHeaders(nextAccess),
       signal: AbortSignal.timeout(15_000),
     });
@@ -168,7 +166,7 @@ async function validatePastedTokens(access, refresh) {
   };
 }
 
-export async function LobsterAIAuthPlugin({ client, magpie } = {}) {
+export async function LobsterAIAuthPlugin({ client } = {}) {
   return {
     config: async (cfg) => {
       cfg.provider ??= {};
@@ -191,15 +189,6 @@ export async function LobsterAIAuthPlugin({ client, magpie } = {}) {
       maxConcurrency: MAX_CONCURRENCY,
       refreshLead: REFRESH_LEAD_MS,
       rotating: true,
-
-      options: [{
-        key: "hide_dsh",
-        label: "Hide DeepSeek Harness's name",
-        description: "Remove DeepSeek Harness names from system instructions and tool descriptions. This does not prevent account restrictions.",
-        default: true,
-        labels: { zh: "隐去 DeepSeek Harness 的名字" },
-        descriptions: { zh: "从系统指令和工具描述中隐去 DeepSeek Harness 名称；不能保证避免账号受限。" },
-      }],
 
       methods: [
         {
@@ -316,7 +305,7 @@ export async function LobsterAIAuthPlugin({ client, magpie } = {}) {
       async loader(getAuth) {
         const auth = await readAuth(getAuth);
         if (!auth?.access && !auth?.refresh) return {};
-        const ctx = { getAuth, client, fetchImpl: fetch, hideDsh: () => magpie?.option?.(PROVIDER, "hide_dsh") !== false };
+        const ctx = { getAuth, client, fetchImpl: fetch };
         return {
           baseURL: PROXY_BASE,
           apiKey: "lobsterai",
@@ -344,7 +333,7 @@ export async function LobsterAIAuthPlugin({ client, magpie } = {}) {
           return { outcome: "failed", message: "LobsterAI 未登录", signIn: "expired" };
         }
         try {
-          return await claimDailyCheckIn({ getAuth, client, fetchImpl: fetch });
+          return await claimDailyCheckIn({ getAuth, client, fetchImpl: fetch, userId: auth?.uid });
         } catch (error) {
           return {
             outcome: "failed",
@@ -361,7 +350,7 @@ export async function LobsterAIAuthPlugin({ client, magpie } = {}) {
         }
         try {
           const response = await authorizedFetch(
-            withQuery(QUOTA_PATH),
+            withQuery(QUOTA_PATH, latest ?? auth),
             { method: "GET", headers: { accept: "application/json" } },
             { getAuth, client, fetchImpl: fetch },
           );
@@ -369,7 +358,7 @@ export async function LobsterAIAuthPlugin({ client, magpie } = {}) {
           const renewed = Boolean(latest?.access && latest.access !== auth.access);
           const body = await responseJson(response);
           const kept = response.headers.get("X-Magpie-Sign-In") === "kept";
-          const profile = await readCreditProfile({ getAuth, client, fetchImpl: fetch });
+          const profile = await readCreditProfile({ getAuth, client, fetchImpl: fetch }, latest ?? auth);
           if (!kept && (response.status === 401 || isExpiredCode(body?.code))) {
             return {
               error: firstString(body?.message, "LobsterAI 登录已过期，请重新登录"),
@@ -405,7 +394,7 @@ export async function LobsterAIAuthPlugin({ client, magpie } = {}) {
         if (!auth?.access && !auth?.refresh) return have;
         try {
           const response = await authorizedFetch(
-            withQuery(MODELS_PATH),
+            withQuery(MODELS_PATH, auth),
             { method: "GET", headers: { accept: "application/json" } },
             { getAuth: async () => auth, client, fetchImpl: fetch },
           );

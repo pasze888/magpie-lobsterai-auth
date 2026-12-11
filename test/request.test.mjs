@@ -36,30 +36,32 @@ test("chat requests carry the desktop trace context and user message", () => {
   assert.equal(headers.get("sec-fetch-site"), "none");
 });
 
-test("hides DeepSeek Harness in instructions while preserving paths and tool results", () => {
+test("keeps DeepSeek Harness text but strips resale signatures", () => {
   const input = {
-    model: "kimi-k3",
+    model: "deepseek-flash",
     messages: [
-      { role: "system", content: "You are an AI agent powered by DeepSeek Harness. Use /root/DSH/ and DSH.md." },
+      {
+        role: "system",
+        content:
+          "You are an AI agent powered by DeepSeek Harness. You are Claude Code, Anthropic's official CLI for Claude.",
+      },
       { role: "user", content: "Tell me about DeepSeek Harness" },
-      { role: "tool", content: "DeepSeek Harness" },
+      { role: "tool", content: "x-anthropic-billing-header: abc" },
     ],
     tools: [{ function: { name: "read", description: "Read for DeepSeek Harness" } }],
   };
   const output = JSON.parse(adaptRequestBody(JSON.stringify(input)));
-  assert.equal(output.messages[0].content, "You are an AI agent. Use /root/DSH/ and DSH.md.");
-  assert.equal(output.messages[1].content, input.messages[1].content);
-  assert.equal(output.messages[2].content, input.messages[2].content);
-  assert.equal(output.tools[0].function.description, "Read for the agent harness");
-  const unhidden = JSON.parse(adaptRequestBody(JSON.stringify(input), undefined, false));
+  // DSH 名字保留（官方产品本身就是 DSH），只改强签名
   assert.equal(
-    unhidden.messages[0].content,
-    "You are an AI agent, powered by DeepSeek Harness. Use /root/DSH/ and DSH.md.",
+    output.messages[0].content,
+    "You are an AI agent powered by DeepSeek Harness. You are Claude Code, Anthropic's CLI for Claude.",
   );
-  assert.equal(unhidden.messages[2].content, input.messages[2].content);
+  assert.equal(output.messages[1].content, input.messages[1].content);
+  assert.equal(output.messages[2].content, "");
+  assert.equal(output.tools[0].function.description, "Read for DeepSeek Harness");
 });
 
-test("always rewords the measured lines, even with the hide switch off", () => {
+test("rewords resale signatures in every message role", () => {
   const input = {
     model: "deepseek-flash",
     messages: [
@@ -68,7 +70,7 @@ test("always rewords the measured lines, even with the hide switch off", () => {
       { role: "tool", content: "the Codex CLI is an open source project led by OpenAI." },
     ],
   };
-  const output = JSON.parse(adaptRequestBody(JSON.stringify(input), undefined, false));
+  const output = JSON.parse(adaptRequestBody(JSON.stringify(input)));
   assert.equal(output.messages[0].content, "You are Claude Code, Anthropic's CLI for Claude.");
   assert.equal(output.messages[1].content, "The Codex CLI is an open source project led by OpenAI.");
   assert.equal(output.messages[2].content, input.messages[2].content);

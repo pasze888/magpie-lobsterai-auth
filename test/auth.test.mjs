@@ -1,3 +1,4 @@
+process.env.LOBSTERAI_INSTALLATION_UUID ||= "test-install-uuid";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -82,7 +83,10 @@ test("refresh rotates both tokens", async () => {
   assert.equal(result.refresh, "new-refresh");
   assert.equal(calls[0].url, "https://lobsterai-server.youdao.com/api/auth/refresh");
   assert.equal(calls[0].body.refreshToken, "old-refresh");
-  assert.equal(calls[0].body.keyfrom, "magpie");
+  assert.equal(calls[0].body.firstKeyfrom, "official");
+  assert.equal(calls[0].body.latestKeyfrom, "official");
+  assert.equal(typeof calls[0].body.uuid, "string");
+  assert.ok(calls[0].body.uuid.length > 0);
 });
 
 test("a rejected refresh is a terminal sign-in failure", async () => {

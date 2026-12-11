@@ -15,6 +15,14 @@
 ### 变更
 
 - 输出上限 32768 → 131072（实测 18 个可用模型都接受，`glm-5.3` 自报上限即 131072）。
+- 请求归属字段与官方客户端对齐：模型/额度/登录/签到请求改为
+  `firstKeyfrom=official&latestKeyfrom=official&version=…&uuid=…[&userId=…]`，
+  不再自报 `keyfrom=magpie`。`uuid` 是持久化的安装标识（`~/.config/magpie-lobsterai-auth/installation.json`，
+  可用 `LOBSTERAI_INSTALLATION_UUID` 覆盖）。
+- 内容规范化瘦身：只保留去掉 Anthropic/Codex 订阅签名的三条规则（`x-anthropic-billing-header`、
+  Claude Code official CLI、Codex CLI），移除「隐藏 DeepSeek Harness」及 `hide_dsh` 选项——官方产品
+  本身就是 DSH，隐藏它只会更不像官方。
+- 并发上限 4 → 2，贴近单实例桌面端，降低被判异常的风险。
 
 ### 修复
 
