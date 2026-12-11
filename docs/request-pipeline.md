@@ -1,0 +1,62 @@
+# 请求管线与指纹
+
+本插件直接连 LobsterAI 的模型代理，不启动桌面客户端：
+
+```text
+https://lobsterai-server.youdao.com/api/proxy/v1/chat/completions
+```
+
+## 一条请求的处理顺序
+
+1. **去订阅签名**（`lib/identity.mjs`）：只改写会暴露“你在转卖另一个订阅产品”的强签名——
+   `x-anthropic-billing-header` 行、`You are Claude Code, Anthropic's official CLI…`、Codex CLI
+   那几行。用户内容、工具结果、工具描述不动；**不再**隐藏 DeepSeek Harness 名字（官方产品本身
+   就是 DSH，隐藏它反而更不像官方）。
+2. **Kimi / 思考档位改写**（`lib/request.mjs`、`lib/catalog.mjs`）：见 [模型与思考档位](models.md)。
+3. **归属字段**（`lib/attribution.mjs`）：`firstKeyfrom`/`latestKeyfrom`=`official`、`version`、
+   `uuid`（安装标识）、`userId`（有账号时）。拼在请求 URL 或 auth body 上。
+4. **客户端头**（`lib/request.mjs` `requestHeaders`）：完整桌面端 UA + Chromium client hints +
+   `accept-language` + `X-LobsterAI-Client-Version` / `-Capabilities`（+ 企业账号两个头）。
+5. **trace 头**（`applyClientTrace`）：`traceparent`、`x-lobster-turn-id`、`x-lobster-user-message`；
+   Magpie 的会话 id 进 `x-lobster-session-id`（`chat.headers` 钩子）。
+6. **传输**（`lib/wreq.mjs`）：经 **wreq-js**（Rust + BoringSSL）发出，伪装 Chrome 的 TLS 握手
+   （JA3/JA4）并走 HTTP/2。Bun 原生 `fetch` 的 ClientHello 不像 Chrome，请求头补不上这一层。
+7. **响应适配**（`lib/request.mjs` + `lib/sse.mjs` / `lib/assemble.mjs` / `lib/stream-error.mjs`）：
+   见下节。
+
+## 每个请求带
+
+- `Authorization: Bearer <access token>`
+- 完整桌面端 UA（Windows / macOS 各一套）+ `sec-ch-ua` / `sec-ch-ua-mobile` / `sec-ch-ua-platform`、`accept-language`
+- `X-LobsterAI-Client-Version`、`X-LobsterAI-Client-Capabilities`
+- `traceparent`、`x-lobster-turn-id`、`x-lobster-user-message`、`x-lobster-session-id`
+- 归属字段：`firstKeyfrom`/`latestKeyfrom`=`official`、`uuid`（安装标识）、`userId`、`version`
+
+官方客户端的 Electron/Chrome 版本历史、以及这些头是从哪一版开始变化的，见
+[客户端版本历史](client-version-history.md)。
+
+## SSE 与错误
+
+- 上游**永远以 SSE 作答**，即使请求写了 `stream:false`。插件对非流式请求把分片重组成一个完整的
+  `chat.completion`；对流式请求重放窥探到首帧后继续转发。
+- 上游把错误塞进 **200 的流里**。插件先窥探到第一条带 `choices` 的帧：若是错误帧，还原成真正的
+  HTTP 状态 —— `40100`→401、`40300`→403、`42900`/限流措辞→429，其余→400。
+- 401 带 `X-Magpie-Sign-In: expired`（让 Magpie 标记账号失效）；成功/续期带 `kept`。
+- 流式请求一旦开始输出就改不了状态码，中途错误以错误事件原样保留。
+
+## 平台伪装
+
+官方只发布 macOS(dmg) 与 Windows(nsis) 构建，没有 Linux 版。因此非 win/mac 宿主默认**伪装成
+Windows**（UA、client hints、签到 `platform` 三者一致），不发官方不存在的 Linux 平台。
+
+## 环境变量
+
+- `LOBSTERAI_CLIENT_PLATFORM=win32|darwin`：覆盖声称的平台（默认：win32/darwin 保持真实，其它→win32）。
+- `LOBSTERAI_INSTALLATION_UUID`：固定安装 uuid；否则自动生成并持久化到
+  `~/.config/magpie-lobsterai-auth/installation.json`。
+
+## 传输依赖
+
+出站依赖 `wreq-js`（`optionalDependencies`，napi 预编译绑定，无需安装脚本）。**不做运行时回退**：
+binding 加载失败 = 插件报错。代理暂未接管（wreq 的请求不经过 Magpie 的全局代理）。见
+[已知限制](known-limitations.md)。

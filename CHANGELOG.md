@@ -48,6 +48,11 @@
 - 新增 [`docs/client-version-history.md`](docs/client-version-history.md)：官方客户端
   Electron/Chromium 版本历史（40.2.1=Chrome 144 → 43.5.0=Chrome 150，以及 40.2.1 时代与现在的
   请求面差异），说明本插件 UA 固定 Chrome 150、wreq 最高 chrome_149 的取舍。
+- README 精简为落地页，细节迁到 `docs/`（登录、模型与思考档位、积分用量、每日签到、请求管线与指纹、
+  登录信息与隐私、常见问题、开发），新增索引 [`docs/README.md`](docs/README.md)；
+  `README.en.md` 同步精简。README 内的文档链接使用绝对 GitHub URL（npm 包页不解析相对链接）。
+- 新增 [`docs/fork-changes.md`](docs/fork-changes.md)（相对上游 BowlongRise 的改动）与
+  [`docs/known-limitations.md`](docs/known-limitations.md)（传输指纹、代理、未验证项）。
 
 ## [0.4.0] - 2026-11-22
 

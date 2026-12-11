@@ -1,53 +1,55 @@
 # magpie-lobsterai-auth
 
 [![npm](https://img.shields.io/npm/v/magpie-lobsterai-auth)](https://www.npmjs.com/package/magpie-lobsterai-auth)
-[![CI](https://github.com/BowlongRise/magpie-lobsterai-auth/actions/workflows/test.yml/badge.svg)](https://github.com/BowlongRise/magpie-lobsterai-auth/actions/workflows/test.yml)
+[![CI](https://github.com/pasze888/magpie-lobsterai-auth/actions/workflows/test.yml/badge.svg)](https://github.com/pasze888/magpie-lobsterai-auth/actions/workflows/test.yml)
 [![license](https://img.shields.io/npm/l/magpie-lobsterai-auth)](LICENSE)
 
-An **unofficial** Magpie / OpenCode provider plugin for **NetEase Youdao LobsterAI**
-(有道龙虾).
+An **unofficial** Magpie / OpenCode provider plugin for **NetEase Youdao LobsterAI** (有道龙虾).
 
-LobsterAI's account restriction notice expressly warns against routing account credits
-through third-party plugins. Using this plugin can result in account restrictions.
-
-[中文](README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/BowlongRise/magpie-lobsterai-auth/issues)
+[中文](README.md) · [Changelog](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/CHANGELOG.md) · [Contributing](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/CONTRIBUTING.md) · [Issues](https://github.com/pasze888/magpie-lobsterai-auth/issues)
 
 Provider id: `lobsterai`. After sign-in, models appear as `lobsterai/<model>`.
 
+> Unofficial, not affiliated with NetEase Youdao. LobsterAI's account restriction notice
+> expressly warns against routing account credits through third-party plugins. Using this
+> plugin can result in account restrictions.
+
 ## Features
 
-- Browser sign-in through LobsterAI's own login page and a one-shot loopback callback.
-- Manual callback URL paste sign-in (`method: "code"`) for Docker, remote servers, or isolated browsers where `127.0.0.1` cannot reach Magpie directly.
-- Manual access/refresh token sign-in as a fallback.
+- Browser sign-in, callback-URL paste (Docker / remote), and manual tokens.
 - Live account model catalog from `GET /api/models/available`.
-- LobsterAI `lobsterai_options` thinking levels, including the Kimi K3 contract.
+- Thinking levels: `lobsterai_options` where a profile exists; measured per-model
+  `reasoning_effort` passthrough otherwise; full Kimi-family request contract.
 - JWT-aware token renewal through `auth.refresh`.
-- Credit usage that adds the plan pool and the campaign credits (daily check-in, gifts) together.
-- Daily check-in through magpie's `auth.checkin`, on demand or once a day.
-- Multiple accounts through Magpie's account scope.
-- Enterprise context headers when the sign-in response names an enterprise.
+- Credit usage from the plan pool plus campaign credits.
+- Daily check-in through `auth.checkin`.
+- Multiple accounts and enterprise context headers.
+- Closer to the desktop client: full desktop UA + client hints, trace headers, official
+  attribution fields, and Chrome TLS + HTTP/2 via wreq-js.
 
 ## Requirements
 
-- Magpie, desktop app or `magpie web`. The daily check-in uses `auth.checkin` and
-  needs Magpie 0.1.1083 or later.
-- A LobsterAI account; the free plan is enough. The LobsterAI desktop app is not
-  required.
-- Node.js 20.3+ only when working on the source or running the tests.
+- Magpie (desktop or `magpie web`). Daily check-in needs Magpie 0.1.1083+.
+- A LobsterAI account; the free plan is enough. The desktop app is not required.
+- The plugin runs in **Magpie's Bun**. Outbound requests use **`wreq-js`** (an
+  `optionalDependencies`, napi prebuilt binding, no install scripts) and there is **no runtime
+  fallback**. Supported: mac x64/arm64, linux x64/arm64 (gnu/musl), win x64/arm64, android arm64.
+- Node.js 20.3+ only for development/tests.
+
+See [Known limitations](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/known-limitations.md)
+and [Development](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/development.md).
 
 ## Install
 
-Make sure the account works on [LobsterAI](https://lobsterai.youdao.com/) first, then:
+Make sure the account works on [LobsterAI](https://lobsterai.youdao.com/) first, then install
+this fork:
 
 ```bash
-magpie plugin add magpie-lobsterai-auth
+magpie plugin add github:pasze888/magpie-lobsterai-auth
 ```
 
-Or install straight from GitHub, without npm:
-
-```bash
-magpie plugin add github:BowlongRise/magpie-lobsterai-auth
-```
+(Or `magpie plugin add magpie-lobsterai-auth` once published to npm. Note that
+`magpie plugin add ./dir` loads a local folder in place and installs **no** dependencies.)
 
 ```bash
 magpie plugin login lobsterai
@@ -55,106 +57,62 @@ magpie provider test lobsterai
 magpie quota
 ```
 
-## Endpoints
+## Sign-in
 
-```text
-https://lobsterai-server.youdao.com/api/proxy/v1/chat/completions
-```
+Browser sign-in, callback-URL paste, or manual tokens; all use LobsterAI's own login page and
+support automatic renewal. Details (Chinese):
+[docs/login.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/login.md).
 
-Requests carry the account's Bearer token, LobsterAI client headers and
-`x-lobster-session-id`.
+## Models, usage, check-in
 
-## Notes
+- Models & thinking levels: [docs/models.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/models.md)
+- Credit usage: [docs/usage.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/usage.md)
+- Daily check-in: [docs/checkin.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/checkin.md)
 
-- Not affiliated with NetEase Youdao.
-- LobsterAI's model API is not a documented public API and may change.
-- Tokens are stored by Magpie in `plugin-auth.json`; the plugin never reads the
-  LobsterAI desktop app's database, cookies or credential files.
-- LobsterAI's `yd-fast` / `yd-ultra` entries are server-side virtual presets
-  that must be resolved per session, so this plugin lists real models only.
-- The plugin talks only to LobsterAI's own servers (`lobsterai-server.youdao.com`,
-  `api-overmind.youdao.com`, `lobsterai.youdao.com`). It carries no telemetry and
-  sends nothing anywhere else.
+## Requests & fingerprint
 
-## Daily check-in
+The plugin talks to `https://lobsterai-server.youdao.com/api/proxy/v1`, sending the official
+client headers, trace context and attribution fields, over wreq-js (Chrome TLS + HTTP/2).
+Upstream always answers with SSE (even for `stream:false`); the plugin reassembles non-stream
+requests and turns in-stream errors into real status codes.
 
-The plugin implements magpie's `auth.checkin` hook against LobsterAI's own
-activity endpoints:
+- Pipeline, headers, env vars, SSE/errors:
+  [docs/request-pipeline.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/request-pipeline.md)
+- Official Electron/Chrome version history:
+  [docs/client-version-history.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/client-version-history.md)
+- Transport/proxy/unverified:
+  [docs/known-limitations.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/known-limitations.md)
 
-- Manually: `magpie accounts checkin` (or the check-in button on the account
-  card) runs one now.
-- Automatically: turn daily check-in on in Settings › Usage › Plugins and magpie
-  calls it once a day per account.
+## Documentation
 
-It reads `GET /api/client-activities/slot` for the current activity,
-`GET …/context` for today's state, and posts `…/actions/check_in` when the day
-is still unclaimed. The outcome maps to `claimed` (with this run's credits and
-streak), `done` (already claimed, no repeat request), `inactive` (no activity,
-ended, or not a daily check-in) or `failed` with `signIn: "expired"`.
-
-`until` is the next midnight in the activity's own timezone (`Asia/Shanghai` for
-LobsterAI), so magpie asks again then instead of guessing from the local clock.
-LobsterAI's one-off "startup credit" activity is not part of the check-in hook.
-
-## Credits
-
-LobsterAI splits credits in two, and the plugin reads both:
-
-- `GET /api/user/quota` — the plan's own pool (300 `freeCreditsTotal` on the free plan).
-- `GET /api/user/profile-summary` — `creditItems` lists each source (new-user gift, daily
-  login reward, …) with its expiry, and `totalCreditsRemaining` is the sum.
-
-The account card shows one row per source and takes the balance from
-`totalCreditsRemaining`: a 300 gift plus 100 a day of check-in is 500 after two days.
-Reading `/api/user/quota` alone misses the campaign part.
-
-## Relation to Providers Hub
-
-`magpie-providers-hub` in the Magpie plugin market also covers the LobsterAI
-channel (provider id `hub-lobsterai`) with the same sign-in flow and model
-endpoint. It differs from this package in that:
-
-- it is an eleven-channel hub; this package is LobsterAI only, so upgrades and
-  debugging are independent;
-- this package sends LobsterAI's `lobsterai_options` thinking levels and follows
-  Kimi K3's fixed request contract, which the hub does not;
-- this package adds the plan pool and the campaign credits together, which the
-  hub's LobsterAI entry has no usage hook for;
-- this package runs the daily check-in (`auth.checkin`), which the hub's
-  LobsterAI entry does not;
-- this package sends `X-LobsterAI-Account-Mode` / `X-LobsterAI-Enterprise-Id`
-  when the sign-in response names an enterprise.
-
-Both sign in to the same channel with the same account, and share one credit pool.
-
-## FAQ
-
-**Can't find the plugin in Magpie's search?** npm's search index lags behind new
-packages; install it by name: `magpie plugin add magpie-lobsterai-auth`.
-
-**Signed in but no models?** The plan may expose none right now, or
-`/api/models/available` failed; the plugin falls back to its built-in snapshot and
-refreshes on the next sign-in.
-
-**The credit balance is lower than in LobsterAI?** Versions before 0.2.1 read only
-`/api/user/quota` and missed the check-in and campaign credits. Update to the latest
-release, see [CHANGELOG.md](CHANGELOG.md).
-
-**Check-in didn't claim anything?** An activity that has not started or has ended
-returns `inactive` and is not retried that day; an expired sign-in returns `failed`.
+All detailed docs are in `docs/` (Chinese):
+[index](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/README.md),
+[login](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/login.md),
+[models](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/models.md),
+[usage](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/usage.md),
+[check-in](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/checkin.md),
+[request pipeline](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/request-pipeline.md),
+[privacy](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/security-privacy.md),
+[FAQ](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/faq.md),
+[client version history](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/client-version-history.md),
+[fork changes](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/fork-changes.md),
+[known limitations](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/known-limitations.md),
+[development](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/development.md).
 
 ## Development
 
 ```bash
-git clone https://github.com/BowlongRise/magpie-lobsterai-auth.git
-magpie plugin add ./magpie-lobsterai-auth
+git clone https://github.com/pasze888/magpie-lobsterai-auth.git
+cd magpie-lobsterai-auth
+bun install
+magpie plugin add ./
 npm test
 npm run check
 ```
 
-See [CONTRIBUTING.md](https://github.com/BowlongRise/magpie-lobsterai-auth/blob/main/CONTRIBUTING.md)
-for the release process.
+See [docs/development.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/development.md);
+release process in [CONTRIBUTING.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/CONTRIBUTING.md).
 
 ## License
 
-MIT.
+MIT. LobsterAI name and icon belong to NetEase Youdao; this project only names the service it connects to.
