@@ -139,12 +139,17 @@ LobsterAI 把积分分成两块，插件两个接口都读：
 https://lobsterai-server.youdao.com/api/proxy/v1/chat/completions
 ```
 
+出站请求经 **wreq-js**（Rust + BoringSSL）发出，伪装 Chrome 的 TLS 握手（JA3/JA4）并走
+HTTP/2——Bun 原生 `fetch` 的 ClientHello 不像 Chrome，光靠请求头补不上这一层。wreq-js 是
+`optionalDependencies`，不做运行时回退；代理暂未接管（wreq 的请求不经过 Magpie 的全局代理）。
+
 每个请求带：
 
 - `Authorization: Bearer <access token>`
-- `X-LobsterAI-Client-Version`
-- `X-LobsterAI-Client-Capabilities`
-- `x-lobster-session-id`（来自 Magpie 的会话 id）
+- 完整桌面端 UA（Windows / macOS 各一套）+ `sec-ch-ua` / `sec-ch-ua-mobile` / `sec-ch-ua-platform`、`accept-language`
+- `X-LobsterAI-Client-Version`、`X-LobsterAI-Client-Capabilities`
+- `traceparent`、`x-lobster-turn-id`、`x-lobster-user-message`、`x-lobster-session-id`
+- 归属字段：`firstKeyfrom`/`latestKeyfrom`=`official`、`uuid`（安装标识）、`userId`、`version`
 
 ## 登录信息存在哪里
 

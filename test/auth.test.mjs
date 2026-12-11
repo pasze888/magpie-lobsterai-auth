@@ -153,10 +153,9 @@ test("parseCallbackInput rejects mismatched state, login URL, missing code, and 
 });
 
 test("manual callback login method uses method=code and exchanges pasted callback URL", async () => {
-  const originalFetch = globalThis.fetch;
   const exchanged = [];
   const access = jwt({ email: "ada@example.com", sub: "user-2", exp: 2_000_000_000 });
-  globalThis.fetch = async (url, init) => {
+  const stubFetch = async (url, init) => {
     const target = String(url);
     if (target.includes("overmind")) {
       return Response.json({ code: 0, data: { value: "https://lobsterai.youdao.com/portal#/login" } });
@@ -170,25 +169,21 @@ test("manual callback login method uses method=code and exchanges pasted callbac
     }
     throw new Error(`unexpected fetch ${target}`);
   };
-  try {
-    const plugin = await LobsterAIAuthPlugin();
-    const manual = plugin.auth.methods.find((m) => m.label.includes("粘贴回调地址"));
-    assert.ok(manual, "manual callback login method should exist");
-    const auth = await manual.authorize();
-    assert.equal(auth.method, "code");
-    const hash = new URL(auth.url).hash;
-    const state = new URLSearchParams(hash.slice(hash.indexOf("?") + 1)).get("state");
-    const bad = await auth.callback(`http://127.0.0.1:42961/auth/callback?code=c1&state=wrong`);
-    assert.equal(bad.type, "failed");
-    assert.match(bad.error, /state 不匹配/);
-    const ok = await auth.callback(`http://127.0.0.1:42961/auth/callback?return_to=x&code=c-ok&state=${state}`);
-    assert.equal(ok.type, "success");
-    assert.equal(ok.access, access);
-    assert.equal(ok.refresh, "ref-2");
-    assert.equal(ok.accountId, "ada@example.com");
-    assert.equal(exchanged.length, 1);
-    assert.equal(exchanged[0].authCode, "c-ok");
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+  const plugin = await LobsterAIAuthPlugin(undefined, { fetchImpl: stubFetch });
+  const manual = plugin.auth.methods.find((m) => m.label.includes("粘贴回调地址"));
+  assert.ok(manual, "manual callback login method should exist");
+  const auth = await manual.authorize();
+  assert.equal(auth.method, "code");
+  const hash = new URL(auth.url).hash;
+  const state = new URLSearchParams(hash.slice(hash.indexOf("?") + 1)).get("state");
+  const bad = await auth.callback(`http://127.0.0.1:42961/auth/callback?code=c1&state=wrong`);
+  assert.equal(bad.type, "failed");
+  assert.match(bad.error, /state 不匹配/);
+  const ok = await auth.callback(`http://127.0.0.1:42961/auth/callback?return_to=x&code=c-ok&state=${state}`);
+  assert.equal(ok.type, "success");
+  assert.equal(ok.access, access);
+  assert.equal(ok.refresh, "ref-2");
+  assert.equal(ok.accountId, "ada@example.com");
+  assert.equal(exchanged.length, 1);
+  assert.equal(exchanged[0].authCode, "c-ok");
 });

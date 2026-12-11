@@ -31,6 +31,7 @@ import { claimDailyCheckIn } from "./lib/checkin.mjs";
 import { isExpiredCode, normalizeQuota } from "./lib/usage.mjs";
 import { firstString, parseJson } from "./lib/util.mjs";
 import { appendAttribution } from "./lib/attribution.mjs";
+import { wreqFetch as wreqImpl } from "./lib/wreq.mjs";
 
 const MODELS_PATH = "/api/models/available";
 const QUOTA_PATH = "/api/user/quota";
@@ -110,15 +111,15 @@ function authResultFromExchange(data) {
 async function validatePastedTokens(access, refresh) {
   let nextAccess = access;
   let nextRefresh = refresh;
-  let modelResponse = await fetch(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
+  let modelResponse = await wreqImpl(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
     headers: requestHeaders(nextAccess),
     signal: AbortSignal.timeout(30_000),
   });
   if (modelResponse.status === 401 && nextRefresh) {
-    const rotated = await refreshTokens(nextRefresh);
+    const rotated = await refreshTokens(nextRefresh, wreqImpl);
     nextAccess = rotated.access;
     nextRefresh = rotated.refresh;
-    modelResponse = await fetch(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
+    modelResponse = await wreqImpl(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
       headers: requestHeaders(nextAccess),
       signal: AbortSignal.timeout(30_000),
     });
@@ -131,7 +132,7 @@ async function validatePastedTokens(access, refresh) {
   }
   let profile = null;
   try {
-    const profileResponse = await fetch(withQuery(PROFILE_PATH, { uid: accountFromAccess(nextAccess).uid }), {
+    const profileResponse = await wreqImpl(withQuery(PROFILE_PATH, { uid: accountFromAccess(nextAccess).uid }), {
       headers: requestHeaders(nextAccess),
       signal: AbortSignal.timeout(15_000),
     });
@@ -166,7 +167,8 @@ async function validatePastedTokens(access, refresh) {
   };
 }
 
-export async function LobsterAIAuthPlugin({ client } = {}) {
+export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImpl } = {}) {
+  const httpFetch = fetchImpl;
   return {
     config: async (cfg) => {
       cfg.provider ??= {};
@@ -196,7 +198,7 @@ export async function LobsterAIAuthPlugin({ client } = {}) {
           label: "LobsterAI 账号（浏览器登录）",
           async authorize(_inputs, { signal } = {}) {
             try {
-              const flow = await beginBrowserLogin({ signal });
+              const flow = await beginBrowserLogin({ signal, fetchImpl: httpFetch });
               return {
                 url: flow.url,
                 instructions: "请在浏览器中登录 LobsterAI；完成后会自动返回 Magpie。",
@@ -204,7 +206,7 @@ export async function LobsterAIAuthPlugin({ client } = {}) {
                 async callback(_code, callbackOptions = {}) {
                   try {
                     const code = await flow.waitForCode(callbackOptions.signal);
-                    const data = await exchangeCode(code);
+                    const data = await exchangeCode(code, httpFetch);
                     return authResultFromExchange(data);
                   } catch (error) {
                     return {
@@ -230,7 +232,7 @@ export async function LobsterAIAuthPlugin({ client } = {}) {
           labels: { en: "LobsterAI Account (Paste Callback URL)" },
           async authorize(_inputs, { signal } = {}) {
             try {
-              const flow = await beginManualBrowserLogin({ signal });
+              const flow = await beginManualBrowserLogin({ signal, fetchImpl: httpFetch });
               return {
                 url: flow.url,
                 instructions:
@@ -239,7 +241,7 @@ export async function LobsterAIAuthPlugin({ client } = {}) {
                 async callback(input) {
                   try {
                     const code = parseCallbackInput(input, flow.state);
-                    const data = await exchangeCode(code);
+                    const data = await exchangeCode(code, httpFetch);
                     return authResultFromExchange(data);
                   } catch (error) {
                     return {
@@ -305,7 +307,7 @@ export async function LobsterAIAuthPlugin({ client } = {}) {
       async loader(getAuth) {
         const auth = await readAuth(getAuth);
         if (!auth?.access && !auth?.refresh) return {};
-        const ctx = { getAuth, client, fetchImpl: fetch };
+        const ctx = { getAuth, client, fetchImpl: httpFetch };
         return {
           baseURL: PROXY_BASE,
           apiKey: "lobsterai",
@@ -317,7 +319,7 @@ export async function LobsterAIAuthPlugin({ client } = {}) {
 
       async refresh(auth) {
         if (auth?.type !== "oauth" || !auth.refresh) return undefined;
-        const next = await refreshTokens(auth.refresh);
+        const next = await refreshTokens(auth.refresh, httpFetch);
         return {
           access: next.access,
           refresh: next.refresh,
@@ -333,7 +335,7 @@ export async function LobsterAIAuthPlugin({ client } = {}) {
           return { outcome: "failed", message: "LobsterAI 未登录", signIn: "expired" };
         }
         try {
-          return await claimDailyCheckIn({ getAuth, client, fetchImpl: fetch, userId: auth?.uid });
+          return await claimDailyCheckIn({ getAuth, client, fetchImpl: httpFetch, userId: auth?.uid });
         } catch (error) {
           return {
             outcome: "failed",
@@ -352,13 +354,13 @@ export async function LobsterAIAuthPlugin({ client } = {}) {
           const response = await authorizedFetch(
             withQuery(QUOTA_PATH, latest ?? auth),
             { method: "GET", headers: { accept: "application/json" } },
-            { getAuth, client, fetchImpl: fetch },
+            { getAuth, client, fetchImpl: httpFetch },
           );
           const latest = await readAuth(getAuth);
           const renewed = Boolean(latest?.access && latest.access !== auth.access);
           const body = await responseJson(response);
           const kept = response.headers.get("X-Magpie-Sign-In") === "kept";
-          const profile = await readCreditProfile({ getAuth, client, fetchImpl: fetch }, latest ?? auth);
+          const profile = await readCreditProfile({ getAuth, client, fetchImpl: httpFetch }, latest ?? auth);
           if (!kept && (response.status === 401 || isExpiredCode(body?.code))) {
             return {
               error: firstString(body?.message, "LobsterAI 登录已过期，请重新登录"),
@@ -396,7 +398,7 @@ export async function LobsterAIAuthPlugin({ client } = {}) {
           const response = await authorizedFetch(
             withQuery(MODELS_PATH, auth),
             { method: "GET", headers: { accept: "application/json" } },
-            { getAuth: async () => auth, client, fetchImpl: fetch },
+            { getAuth: async () => auth, client, fetchImpl: httpFetch },
           );
           const body = await responseJson(response);
           const kept = response.headers.get("X-Magpie-Sign-In") === "kept";

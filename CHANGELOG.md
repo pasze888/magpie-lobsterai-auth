@@ -30,6 +30,9 @@
   因此 linux 等非 win/mac 宿主伪装成 **Windows**（UA、client hints、签到 `platform` 三者一致），
   不再发送官方不存在的 Linux 平台；可用 `LOBSTERAI_CLIENT_PLATFORM=win32|darwin` 覆盖。
   （TLS/JA3、HTTP 版本仍由 Bun 决定，请求头改不了。）
+- 出站请求改走 **wreq-js**（Rust + BoringSSL，Chrome TLS 握手 + HTTP/2）：chat、模型、额度、签到、
+  登录与续期统一用它，配合上面的 UA/client hints。`wreq-js` 列为 `optionalDependencies`，
+  **不做运行时回退**（加载失败即插件报错）；代理暂未接管。
 
 ### 修复
 

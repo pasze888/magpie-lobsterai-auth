@@ -46,7 +46,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check index.mjs && node --check lib/assemble.mjs && node --check lib/attribution.mjs && node --check lib/auth.mjs && node --check lib/catalog.mjs && node --check lib/checkin.mjs && node --check lib/constants.mjs && node --check lib/identity.mjs && node --check lib/request.mjs && node --check lib/sse.mjs && node --check lib/stream-error.mjs && node --check lib/usage.mjs && node --check lib/util.mjs && node --check scripts/release.mjs"
+    "check": "node --check index.mjs && node --check lib/assemble.mjs && node --check lib/attribution.mjs && node --check lib/auth.mjs && node --check lib/catalog.mjs && node --check lib/checkin.mjs && node --check lib/constants.mjs && node --check lib/identity.mjs && node --check lib/request.mjs && node --check lib/sse.mjs && node --check lib/stream-error.mjs && node --check lib/usage.mjs && node --check lib/util.mjs && node --check lib/wreq.mjs && node --check scripts/release.mjs"
   },
   "magpie": {
     "name": "LobsterAI",
@@ -55,6 +55,9 @@
       "en": "NetEase Youdao LobsterAI (有道龙虾) with the account's browser sign-in: live plan models, reasoning levels, token renewal and credit usage. Unofficial.",
       "zh": "网易有道 LobsterAI（有道龙虾）账号浏览器登录：动态套餐模型、思考档位、Token 续期与积分用量。非官方。"
     },
-    "maxConcurrency": 4
+    "maxConcurrency": 2
+  },
+  "optionalDependencies": {
+    "wreq-js": "^3.3.0"
   }
 }
