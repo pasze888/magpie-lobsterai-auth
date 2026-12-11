@@ -10,12 +10,17 @@ import {
   resolveThinkingLevel,
 } from "../lib/request.mjs";
 import { magpieModel, modelInfo, rememberServerModels } from "../lib/catalog.mjs";
-import { WINDOWS_CLIENT_USER_AGENT } from "../lib/constants.mjs";
 
-test("sets the observed desktop user agent on Windows", () => {
+test("all platforms send a full desktop UA with matching client hints", () => {
   const headers = requestHeaders("test-token");
-  if (process.platform === "win32") assert.equal(headers.get("user-agent"), WINDOWS_CLIENT_USER_AGENT);
-  else assert.equal(headers.has("user-agent"), false);
+  const ua = headers.get("user-agent") || "";
+  assert.match(ua, /LobsterAI\//);
+  assert.match(ua, /Chrome\//);
+  assert.match(ua, /Electron\//);
+  assert.match(headers.get("sec-ch-ua") || "", /"Chromium";v="150"/);
+  assert.equal(headers.get("sec-ch-ua-mobile"), "?0");
+  assert.match(headers.get("sec-ch-ua-platform") || "", /^"(Windows|macOS|Linux)"$/);
+  assert.equal(headers.get("accept-language"), "zh-CN");
 });
 
 test("chat requests carry the desktop trace context and user message", () => {
