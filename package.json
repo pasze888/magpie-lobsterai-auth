@@ -10,6 +10,7 @@
   "files": [
     "index.mjs",
     "lib",
+    "docs",
     "CHANGELOG.md",
     "README.md",
     "README.en.md",

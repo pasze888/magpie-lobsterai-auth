@@ -43,6 +43,12 @@
 - 没有 `thinkingConfig` 的模型（`qwen3.8-*`、`kimi-k3.1-pro`、`MiniMax-*`、`qwen3.7-*` 等）
   改用逐模型实测档位，走 `reasoning_effort` 透传，不再显示成「无档位」。
 
+### 文档
+
+- 新增 [`docs/client-version-history.md`](docs/client-version-history.md)：官方客户端
+  Electron/Chromium 版本历史（40.2.1=Chrome 144 → 43.5.0=Chrome 150，以及 40.2.1 时代与现在的
+  请求面差异），说明本插件 UA 固定 Chrome 150、wreq 最高 chrome_149 的取舍。
+
 ## [0.4.0] - 2026-11-22
 
 ### 新增

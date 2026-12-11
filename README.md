@@ -151,6 +151,9 @@ HTTP/2——Bun 原生 `fetch` 的 ClientHello 不像 Chrome，光靠请求头�
 - `traceparent`、`x-lobster-turn-id`、`x-lobster-user-message`、`x-lobster-session-id`
 - 归属字段：`firstKeyfrom`/`latestKeyfrom`=`official`、`uuid`（安装标识）、`userId`、`version`
 
+> 官方客户端 Electron / Chrome 版本历史、以及 40.2.1 时代与现在的请求面差异，见
+> [`docs/client-version-history.md`](docs/client-version-history.md)。
+
 ## 登录信息存在哪里
 
 Magpie 把插件账号保存在自己的 `plugin-auth.json`（权限 600）。插件**不会读取** LobsterAI
