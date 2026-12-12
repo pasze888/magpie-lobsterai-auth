@@ -5,6 +5,12 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 安装标识改为存放在 Magpie 的 `<magpie-config-dir>/plugin-data/lobai-bridge/installation.json`
+  （目录 0700、文件 0600）；没有 Magpie 配置目录时退回 `$XDG_CONFIG_HOME/lobai-bridge/` 或
+  `~/.config/lobai-bridge/`。旧路径的文件会自动迁移，安装标识不变。
+
 ### 修复
 
 - `auth.usage` 在声明 `latest` 之前就引用了它，导致用量读取每次抛 `ReferenceError`；现在先读最新

@@ -52,8 +52,12 @@ Windows**（UA、client hints、签到 `platform` 三者一致），不发官方
 ## 环境变量
 
 - `LOBSTERAI_CLIENT_PLATFORM=win32|darwin`：覆盖声称的平台（默认：win32/darwin 保持真实，其它→win32）。
-- `LOBSTERAI_INSTALLATION_UUID`：固定安装 uuid；否则自动生成并持久化到
-  `~/.config/lobai-bridge/installation.json`。
+- `LOBSTERAI_INSTALLATION_UUID`：固定安装 uuid；否则自动生成并持久化。默认写到
+  `<magpie-config-dir>/plugin-data/lobai-bridge/installation.json`（目录 0700、文件 0600）；
+  没有 Magpie 配置目录时退回 `$XDG_CONFIG_HOME/lobai-bridge/` 或 `~/.config/lobai-bridge/`。
+  旧路径的文件会在首次读取时迁移，安装标识不变。
+- `MAGPIE_CONFIG_DIR`：覆盖 Magpie 配置目录（测试/非常规安装）；也接受父目录（其下的
+  `magpie/` 存在时）。
 - `LOBSTERAI_DEBUG=1`：把回退 / 失败原因打印到 stderr（`[lobai-bridge] ...`），用于排查
   模型回退、续期保留、签到回退等；输出会去掉 token、auth 头和安装 uuid，默认关闭。
 
