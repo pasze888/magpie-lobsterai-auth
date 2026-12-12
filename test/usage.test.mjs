@@ -101,3 +101,25 @@ test("a missing profile falls back to the plan quota", () => {
     ["Free credits"],
   );
 });
+
+test("quota timestamps without a zone are Beijing time", () => {
+  const usage = normalizeQuota({
+    planName: "Free",
+    subscriptionStatus: "free",
+    freeCreditsTotal: 100,
+    freeCreditsUsed: 10,
+    periodEnd: "2026-11-30T13:38:15",
+    subscriptionEndAt: "2026-12-31T00:00:00",
+  });
+  assert.equal(usage.windows[0].resetsAt, "2026-11-30T05:38:15.000Z");
+  assert.equal(usage.until, "2026-12-30T16:00:00.000Z");
+});
+
+test("a date-only credit expiry is read as a Beijing date", () => {
+  const usage = normalizeQuota({}, {}, {
+    totalCreditsRemaining: 100,
+    creditItems: [{ creditsRemaining: 100, label: "gift", expiresAt: "2026-12-16" }],
+  });
+  assert.equal(usage.windows[0].name, "gift · 12-16 到期");
+  assert.equal(usage.windows[0].resetsAt, "2026-12-15T16:00:00.000Z");
+});

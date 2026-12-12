@@ -351,8 +351,11 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
           return { error: "LobsterAI 未登录", windows: [], signIn: "kept" };
         }
         try {
+          // Read the freshest auth before the request (the quota URL carries
+          // userId); read it again afterwards to detect a refresh.
+          const before = await readAuth(getAuth);
           const response = await authorizedFetch(
-            withQuery(QUOTA_PATH, latest ?? auth),
+            withQuery(QUOTA_PATH, before ?? auth),
             { method: "GET", headers: { accept: "application/json" } },
             { getAuth, client, fetchImpl: httpFetch },
           );

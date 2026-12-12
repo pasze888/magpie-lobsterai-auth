@@ -145,3 +145,14 @@ test("the reward day turns at local midnight", () => {
     "2026-11-17T00:00:00.000Z",
   );
 });
+
+test("the reward day turns at local midnight across DST", () => {
+  assert.equal(
+    nextLocalMidnight("America/New_York", Date.parse("2026-03-08T06:00:00Z")),
+    "2026-03-09T04:00:00.000Z",
+  );
+  assert.equal(
+    nextLocalMidnight("America/New_York", Date.parse("2026-11-01T04:30:00Z")),
+    "2026-11-02T05:00:00.000Z",
+  );
+});

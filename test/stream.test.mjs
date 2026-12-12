@@ -125,3 +125,14 @@ test("adaptChatResponse marks a real 401 expired", async () => {
   assert.equal(out.status, 401);
   assert.equal(out.headers.get("X-Magpie-Sign-In"), "expired");
 });
+
+test("the expired-token business code 40101 maps to 401", async () => {
+  assert.equal(statusFor(40101, ""), 401);
+  const resp = sseResponse('event: error\ndata: {"code":40101,"message":"expired"}\n\n');
+  const out = await _requestInternals.adaptChatResponse(
+    resp,
+    JSON.stringify({ stream: false, model: "m" }),
+  );
+  assert.equal(out.status, 401);
+  assert.equal(out.headers.get("X-Magpie-Sign-In"), "expired");
+});
