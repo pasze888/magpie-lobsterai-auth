@@ -1,6 +1,6 @@
 # 文档
 
-本目录是 **magpie-lobsterai-auth** 的详细文档。根目录的 README 只保留快速开始，细节都在这里。
+本目录是 **lobai-bridge** 的详细文档。根目录的 README 只保留快速开始，细节都在这里。
 
 - [登录](login.md) — 浏览器登录、粘贴回调地址、Token 登录
 - [模型与思考档位](models.md) — 模型来源、上下文、虚拟模型、thinking 档位

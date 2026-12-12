@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "magpie-lobsterai-auth",
+      "name": "@pasze888/lobai-bridge",
       "optionalDependencies": {
         "wreq-js": "^3.3.0",
       },

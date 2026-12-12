@@ -19,7 +19,7 @@
 - 输出上限 32768 → 131072（实测 18 个可用模型都接受，`glm-5.3` 自报上限即 131072）。
 - 请求归属字段与官方客户端对齐：模型/额度/登录/签到请求改为
   `firstKeyfrom=official&latestKeyfrom=official&version=…&uuid=…[&userId=…]`，
-  不再自报 `keyfrom=magpie`。`uuid` 是持久化的安装标识（`~/.config/magpie-lobsterai-auth/installation.json`，
+  不再自报 `keyfrom=magpie`。`uuid` 是持久化的安装标识（`~/.config/lobai-bridge/installation.json`，
   可用 `LOBSTERAI_INSTALLATION_UUID` 覆盖）。
 - 内容规范化瘦身：只保留去掉 Anthropic/Codex 订阅签名的三条规则（`x-anthropic-billing-header`、
   Claude Code official CLI、Codex CLI），移除「隐藏 DeepSeek Harness」及 `hide_dsh` 选项——官方产品
@@ -35,6 +35,8 @@
 - 出站请求改走 **wreq-js**（Rust + BoringSSL，Chrome TLS 握手 + HTTP/2）：chat、模型、额度、签到、
   登录与续期统一用它，配合上面的 UA/client hints。`wreq-js` 列为 `optionalDependencies`，
   **不做运行时回退**（加载失败即插件报错）；代理暂未接管。
+- npm 包名改为 `@pasze888/lobai-bridge`（从本 fork 发布，避免与上游 `magpie-lobsterai-auth`
+  包名冲突）；安装标识目录随之改为 `~/.config/lobai-bridge/installation.json`。
 
 ### 修复
 

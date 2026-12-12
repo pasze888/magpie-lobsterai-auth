@@ -53,7 +53,7 @@ Windows**（UA、client hints、签到 `platform` 三者一致），不发官方
 
 - `LOBSTERAI_CLIENT_PLATFORM=win32|darwin`：覆盖声称的平台（默认：win32/darwin 保持真实，其它→win32）。
 - `LOBSTERAI_INSTALLATION_UUID`：固定安装 uuid；否则自动生成并持久化到
-  `~/.config/magpie-lobsterai-auth/installation.json`。
+  `~/.config/lobai-bridge/installation.json`。
 
 ## 传输依赖
 

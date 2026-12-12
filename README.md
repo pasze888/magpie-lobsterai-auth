@@ -1,8 +1,8 @@
-# magpie-lobsterai-auth
+# lobai-bridge
 
-[![npm](https://img.shields.io/npm/v/magpie-lobsterai-auth)](https://www.npmjs.com/package/magpie-lobsterai-auth)
+[![npm](https://img.shields.io/npm/v/@pasze888/lobai-bridge)](https://www.npmjs.com/package/@pasze888/lobai-bridge)
 [![CI](https://github.com/pasze888/magpie-lobsterai-auth/actions/workflows/test.yml/badge.svg)](https://github.com/pasze888/magpie-lobsterai-auth/actions/workflows/test.yml)
-[![license](https://img.shields.io/npm/l/magpie-lobsterai-auth)](LICENSE)
+[![license](https://img.shields.io/npm/l/@pasze888/lobai-bridge)](LICENSE)
 
 把 **网易有道 LobsterAI（有道龙虾）** 的套餐模型接入 Magpie / OpenCode。
 
@@ -50,7 +50,7 @@
 magpie plugin add github:pasze888/magpie-lobsterai-auth
 ```
 
-（本包发布到 npm 后可 `magpie plugin add magpie-lobsterai-auth`。注意 **本地目录安装不会装依赖**：
+（本包发布到 npm 后可 `magpie plugin add @pasze888/lobai-bridge`。注意 **本地目录安装不会装依赖**：
 `magpie plugin add ./dir` 是就地加载，需要目录里已有 `node_modules`。）
 
 登录并测试：

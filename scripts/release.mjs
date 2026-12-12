@@ -74,7 +74,7 @@ async function api(token, pathname, init = {}) {
     headers: {
       accept: "application/vnd.github+json",
       authorization: `Bearer ${token}`,
-      "user-agent": "magpie-lobsterai-auth-release",
+      "user-agent": "lobai-bridge-release",
       "x-github-api-version": "2022-11-28",
       ...(init.body ? { "content-type": "application/json" } : {}),
       ...(init.headers ?? {}),

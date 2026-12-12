@@ -1,8 +1,8 @@
-# magpie-lobsterai-auth
+# lobai-bridge
 
-[![npm](https://img.shields.io/npm/v/magpie-lobsterai-auth)](https://www.npmjs.com/package/magpie-lobsterai-auth)
+[![npm](https://img.shields.io/npm/v/@pasze888/lobai-bridge)](https://www.npmjs.com/package/@pasze888/lobai-bridge)
 [![CI](https://github.com/pasze888/magpie-lobsterai-auth/actions/workflows/test.yml/badge.svg)](https://github.com/pasze888/magpie-lobsterai-auth/actions/workflows/test.yml)
-[![license](https://img.shields.io/npm/l/magpie-lobsterai-auth)](LICENSE)
+[![license](https://img.shields.io/npm/l/@pasze888/lobai-bridge)](LICENSE)
 
 An **unofficial** Magpie / OpenCode provider plugin for **NetEase Youdao LobsterAI** (有道龙虾).
 
@@ -48,7 +48,7 @@ this fork:
 magpie plugin add github:pasze888/magpie-lobsterai-auth
 ```
 
-(Or `magpie plugin add magpie-lobsterai-auth` once published to npm. Note that
+(Or `magpie plugin add @pasze888/lobai-bridge` once published to npm. Note that
 `magpie plugin add ./dir` loads a local folder in place and installs **no** dependencies.)
 
 ```bash

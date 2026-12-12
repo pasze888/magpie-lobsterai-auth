@@ -1,5 +1,5 @@
 {
-  "name": "magpie-lobsterai-auth",
+  "name": "@pasze888/lobai-bridge",
   "version": "0.5.0",
   "description": "Unofficial OpenCode / Magpie provider plugin for NetEase Youdao LobsterAI (有道龙虾): browser sign-in, live plan models, token refresh and credit usage.",
   "type": "module",

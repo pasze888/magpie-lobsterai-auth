@@ -37,9 +37,9 @@ jobs:
         id: published
         run: |
           version=$(node -p "require('./package.json').version")
-          if npm view "magpie-lobsterai-auth@${version}" version >/dev/null 2>&1; then
+          if npm view "@pasze888/lobai-bridge@${version}" version >/dev/null 2>&1; then
             echo "already=true" >> "$GITHUB_OUTPUT"
-            echo "magpie-lobsterai-auth@${version} is already on npm, skipping publish"
+            echo "@pasze888/lobai-bridge@${version} is already on npm, skipping publish"
           else
             echo "already=false" >> "$GITHUB_OUTPUT"
           fi
