@@ -4,7 +4,7 @@
   "workspaces": {
     "": {
       "name": "@pasze888/lobai-bridge",
-      "optionalDependencies": {
+      "dependencies": {
         "wreq-js": "^3.3.0",
       },
     },

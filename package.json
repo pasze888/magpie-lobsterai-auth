@@ -59,7 +59,7 @@
     },
     "maxConcurrency": 2
   },
-  "optionalDependencies": {
+  "dependencies": {
     "wreq-js": "^3.3.0"
   }
 }

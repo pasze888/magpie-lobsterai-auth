@@ -34,7 +34,7 @@
 
 - Magpie（桌面端或 `magpie web`）；每日签到依赖 `auth.checkin`，需要 Magpie 0.1.1083 或更新版本。
 - LobsterAI 账号，免费版即可；**不需要**安装 LobsterAI 桌面端。
-- 插件在 **Magpie 的 Bun** 里运行；出站依赖 **`wreq-js`**（`optionalDependencies`，napi 预编译
+- 插件在 **Magpie 的 Bun** 里运行；出站依赖 **`wreq-js`**（`dependencies`，napi 预编译
   绑定，无需安装脚本），**不做运行时回退**。支持平台：mac x64/arm64、linux x64/arm64（gnu/musl）、
   win x64/arm64、android arm64。
 - Node.js 20.3+ 仅用于源码开发或跑测试。

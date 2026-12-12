@@ -7,7 +7,7 @@
 ## 传输 / 指纹
 
 - 出站请求改走 **wreq-js**（Rust + BoringSSL，Chrome TLS 握手 + HTTP/2），替代 Bun 原生 fetch。
-  `wreq-js` 列为 `optionalDependencies`；**不做运行时回退**；代理暂未接管。
+  `wreq-js` 列为 `dependencies`；**不做运行时回退**；代理暂未接管。
 - 全平台发送完整桌面端 UA + `sec-ch-ua` / `sec-ch-ua-mobile` / `sec-ch-ua-platform`、`accept-language`。
 - 官方无 Linux 版，非 win/mac 宿主**伪装成 Windows**（UA、client hints、签到 `platform` 一致）；
   可用 `LOBSTERAI_CLIENT_PLATFORM` 覆盖。

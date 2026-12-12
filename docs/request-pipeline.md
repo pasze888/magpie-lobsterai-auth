@@ -57,6 +57,6 @@ Windows**（UA、client hints、签到 `platform` 三者一致），不发官方
 
 ## 传输依赖
 
-出站依赖 `wreq-js`（`optionalDependencies`，napi 预编译绑定，无需安装脚本）。**不做运行时回退**：
+出站依赖 `wreq-js`（`dependencies`，napi 预编译绑定，无需安装脚本）。**不做运行时回退**：
 binding 加载失败 = 插件报错。代理暂未接管（wreq 的请求不经过 Magpie 的全局代理）。见
 [已知限制](known-limitations.md)。

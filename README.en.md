@@ -31,8 +31,8 @@ Provider id: `lobsterai`. After sign-in, models appear as `lobsterai/<model>`.
 
 - Magpie (desktop or `magpie web`). Daily check-in needs Magpie 0.1.1083+.
 - A LobsterAI account; the free plan is enough. The desktop app is not required.
-- The plugin runs in **Magpie's Bun**. Outbound requests use **`wreq-js`** (an
-  `optionalDependencies`, napi prebuilt binding, no install scripts) and there is **no runtime
+- The plugin runs in **Magpie's Bun**. Outbound requests use **`wreq-js`** (a regular
+  dependency: napi prebuilt binding, no install scripts) and there is **no runtime
   fallback**. Supported: mac x64/arm64, linux x64/arm64 (gnu/musl), win x64/arm64, android arm64.
 - Node.js 20.3+ only for development/tests.
 
