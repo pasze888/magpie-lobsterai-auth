@@ -7,6 +7,7 @@
 
 ### 变更
 
+- 静态模型表：`deepseek-flash` 上下文改为 1M（与服务端可选档位最大值一致），新增 `MiniMax-M4`。
 - 安装标识改为存放在 Magpie 的 `<magpie-config-dir>/plugin-data/lobai-bridge/installation.json`
   （目录 0700、文件 0600）；没有 Magpie 配置目录时退回 `$XDG_CONFIG_HOME/lobai-bridge/` 或
   `~/.config/lobai-bridge/`。旧路径的文件会自动迁移，安装标识不变。

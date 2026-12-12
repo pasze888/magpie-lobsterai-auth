@@ -11,8 +11,12 @@ import {
 } from "../lib/catalog.mjs";
 
 test("static catalog covers the current plan models", () => {
-  assert.equal(STATIC_MODELS.length, 21);
+  assert.equal(STATIC_MODELS.length, 22);
   assert.equal(modelInfo("deepseek-flash").name, "DeepSeek-V4.1-Flash");
+  assert.equal(modelInfo("deepseek-flash").context, 1_000_000);
+  assert.equal(modelInfo("MiniMax-M4").context, 1_000_000);
+  assert.ok(modelInfo("qwen4-max"));
+  assert.ok(modelInfo("kimi-k3.1-pro-highspeed"));
   assert.equal(modelInfo("kimi-k3").output, 1_048_576);
 });
 
