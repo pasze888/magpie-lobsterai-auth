@@ -10,6 +10,8 @@
 - 静态模型表：`deepseek-flash` 上下文改为 1M（与服务端可选档位最大值一致），新增 `MiniMax-M4`。
 - 静态回退按套餐过滤订阅专有模型：免费账号不显示 `qwen4-max`、`glm-5.4`、
   `kimi-k3.1-pro-highspeed`；套餐状态取 `/api/user/quota`，读取失败按免费处理。
+- 并发上限改为默认 4，可用 `magpie plugin options lobsterai '{"maxConcurrency":N}'` 调整；
+  官方客户端没有全局并发上限，只有每会话一个活跃 turn。
 - 安装标识改为存放在 Magpie 的 `<magpie-config-dir>/plugin-data/lobai-bridge/installation.json`
   （目录 0700、文件 0600）；没有 Magpie 配置目录时退回 `$XDG_CONFIG_HOME/lobai-bridge/` 或
   `~/.config/lobai-bridge/`。旧路径的文件会自动迁移，安装标识不变。

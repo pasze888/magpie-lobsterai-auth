@@ -43,6 +43,23 @@ test("config fills the provider and preserves user overrides", async () => {
   assert.ok(custom.provider[PROVIDER].models["deepseek-flash"]);
 });
 
+test("maxConcurrency defaults to 4 and follows plugin options", async () => {
+  const base = await LobsterAIAuthPlugin({ client: null }, { fetchImpl: noNetwork });
+  assert.equal(base.auth.maxConcurrency, 4);
+
+  const raised = await LobsterAIAuthPlugin(
+    { client: null },
+    { fetchImpl: noNetwork, maxConcurrency: 9 },
+  );
+  assert.equal(raised.auth.maxConcurrency, 9);
+
+  const invalid = await LobsterAIAuthPlugin(
+    { client: null },
+    { fetchImpl: noNetwork, maxConcurrency: 0 },
+  );
+  assert.equal(invalid.auth.maxConcurrency, 4);
+});
+
 test("chat.headers sets a sanitized session id only for this provider", async () => {
   const plugin = await LobsterAIAuthPlugin({ client: null }, { fetchImpl: noNetwork });
 

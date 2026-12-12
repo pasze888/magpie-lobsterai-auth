@@ -13,7 +13,8 @@
   可用 `LOBSTERAI_CLIENT_PLATFORM` 覆盖。
 - 请求归属字段对齐官方：`firstKeyfrom`/`latestKeyfrom`=`official` + `uuid` + `userId` + `version`，
   不再自报 `keyfrom=magpie`。
-- 并发上限 4 → 2。
+- 并发默认 4，可用 `magpie plugin options lobsterai '{"maxConcurrency":N}'` 调整；
+  官方客户端没有全局并发上限，只有每会话一个活跃 turn。
 
 ## 协议 / 健壮性
 

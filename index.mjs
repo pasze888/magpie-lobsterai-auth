@@ -1,6 +1,6 @@
 import {
   ICON_URL,
-  MAX_CONCURRENCY,
+  DEFAULT_MAX_CONCURRENCY,
   MAX_SESSION_HEADER_LENGTH,
   NPM,
   PROXY_BASE,
@@ -195,8 +195,13 @@ async function validatePastedTokens(access, refresh, fetchImpl = wreqImpl) {
   };
 }
 
-export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImpl } = {}) {
-  const httpFetch = fetchImpl;
+export async function LobsterAIAuthPlugin({ client } = {}, options = {}) {
+  const settings = options && typeof options === "object" ? options : {};
+  const httpFetch = typeof settings.fetchImpl === "function" ? settings.fetchImpl : wreqImpl;
+  const maxConcurrency =
+    Number.isInteger(settings.maxConcurrency) && settings.maxConcurrency > 0
+      ? settings.maxConcurrency
+      : DEFAULT_MAX_CONCURRENCY;
   return {
     config: async (cfg) => {
       cfg.provider ??= {};
@@ -216,7 +221,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
     auth: {
       provider: PROVIDER,
       icon: ICON_URL,
-      maxConcurrency: MAX_CONCURRENCY,
+      maxConcurrency,
       refreshLead: REFRESH_LEAD_MS,
       rotating: true,
 

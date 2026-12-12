@@ -66,7 +66,7 @@
       "en": "NetEase Youdao LobsterAI (有道龙虾) with the account's browser sign-in: live plan models, reasoning levels, token renewal and credit usage. Unofficial.",
       "zh": "网易有道 LobsterAI（有道龙虾）账号浏览器登录：动态套餐模型、思考档位、Token 续期与积分用量。非官方。"
     },
-    "maxConcurrency": 2
+    "maxConcurrency": 4
   },
   "dependencies": {
     "wreq-js": "^3.3.0"
