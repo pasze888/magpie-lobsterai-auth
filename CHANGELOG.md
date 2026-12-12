@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-12
+
 ### 变更
 
 - `wreq-js` 从 `optionalDependencies` 移到 `dependencies`，npm 依赖列表可见；它本身不限平台，
@@ -162,6 +164,7 @@
 - 首次发布：浏览器登录与回调、Token 手动登录、动态模型列表、`lobsterai_options`
   思考档位与 Kimi K3 请求契约、Token 自动续期、积分用量、多账号、企业账号请求头。
 
+[0.5.1]: https://github.com/pasze888/magpie-lobsterai-auth/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/pasze888/magpie-lobsterai-auth/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/BowlongRise/magpie-lobsterai-auth/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/BowlongRise/magpie-lobsterai-auth/compare/v0.3.0...v0.3.1
