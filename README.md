@@ -130,6 +130,12 @@ npm run check
 见 [开发](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/development.md)；发布流程见
 [CONTRIBUTING.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/CONTRIBUTING.md)。
 
+## 第三方代码
+
+`lib/sse.mjs`、`lib/assemble.mjs`、`lib/stream-error.mjs` 改编自
+[Jasery/opencode-lobster-auth](https://github.com/Jasery/opencode-lobster-auth)（MIT，
+Copyright (c) 2026 Jasery）。完整许可见 [NOTICE](NOTICE)。
+
 ## 许可
 
 MIT。见 [LICENSE](LICENSE)。

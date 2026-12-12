@@ -3,7 +3,7 @@
 ## 开发
 
 ```bash
-git clone https://github.com/BowlongRise/magpie-lobsterai-auth.git
+git clone https://github.com/pasze888/magpie-lobsterai-auth.git
 cd magpie-lobsterai-auth
 magpie plugin add .
 npm test
@@ -63,5 +63,5 @@ Release，并附上上一版本到本版本的 compare 链接；已经存在的 
 本地可以先看会生成什么：
 
 ```bash
-GITHUB_REPOSITORY=BowlongRise/magpie-lobsterai-auth node scripts/release.mjs --dry-run
+GITHUB_REPOSITORY=pasze888/magpie-lobsterai-auth node scripts/release.mjs --dry-run
 ```

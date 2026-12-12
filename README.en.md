@@ -113,6 +113,12 @@ npm run check
 See [docs/development.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/development.md);
 release process in [CONTRIBUTING.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/CONTRIBUTING.md).
 
+## Third-party code
+
+`lib/sse.mjs`, `lib/assemble.mjs` and `lib/stream-error.mjs` are adapted from
+[Jasery/opencode-lobster-auth](https://github.com/Jasery/opencode-lobster-auth)
+(MIT, Copyright (c) 2026 Jasery). See [NOTICE](NOTICE) for the full license.
+
 ## License
 
 MIT. LobsterAI name and icon belong to NetEase Youdao; this project only names the service it connects to.

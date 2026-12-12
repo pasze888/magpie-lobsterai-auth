@@ -33,3 +33,4 @@
 
 - 新增本 `docs/` 目录；README 精简为落地页。
 - [客户端版本历史](client-version-history.md)、本文件、[已知限制](known-limitations.md)。
+- 补充第三方代码出处（`opencode-lobster-auth`，MIT）与 [`NOTICE`](../NOTICE)。

@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-12
+
 ### 新增
 
 - 处理上游「永远以 SSE 作答、即使请求写了 `stream:false`」：非流式请求把分片重组成
@@ -53,6 +55,10 @@
   `README.en.md` 同步精简。README 内的文档链接使用绝对 GitHub URL（npm 包页不解析相对链接）。
 - 新增 [`docs/fork-changes.md`](docs/fork-changes.md)（相对上游 BowlongRise 的改动）与
   [`docs/known-limitations.md`](docs/known-limitations.md)（传输指纹、代理、未验证项）。
+- 补充第三方代码出处：`lib/sse.mjs`、`lib/assemble.mjs`、`lib/stream-error.mjs` 改编自
+  [Jasery/opencode-lobster-auth](https://github.com/Jasery/opencode-lobster-auth)（MIT），
+  新增 [`NOTICE`](NOTICE) 附其许可全文。
+- `package.json` 的 `repository` / `homepage` / `bugs` 指向本 fork（`pasze888/magpie-lobsterai-auth`）。
 
 ## [0.4.0] - 2026-11-22
 
@@ -149,6 +155,7 @@
 - 首次发布：浏览器登录与回调、Token 手动登录、动态模型列表、`lobsterai_options`
   思考档位与 Kimi K3 请求契约、Token 自动续期、积分用量、多账号、企业账号请求头。
 
+[0.5.0]: https://github.com/pasze888/magpie-lobsterai-auth/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/BowlongRise/magpie-lobsterai-auth/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/BowlongRise/magpie-lobsterai-auth/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/BowlongRise/magpie-lobsterai-auth/compare/v0.2.2...v0.3.0
