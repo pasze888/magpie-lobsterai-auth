@@ -6,6 +6,7 @@ import {
   infoFromServerModel,
   magpieModel,
   modelInfo,
+  rememberServerModels,
   variantsFromThinking,
 } from "../lib/catalog.mjs";
 
@@ -87,4 +88,11 @@ test("Kimi K3 keeps its runtime limits even if the server omits them", () => {
   assert.equal(info.image, true);
   assert.equal(info.video, true);
   assert.equal(info.reasoning, true);
+});
+
+test("an explicit supportsVideo false clears a remembered video flag", () => {
+  rememberServerModels([{ modelId: "test-video-model", supportsVideo: true }]);
+  assert.equal(modelInfo("test-video-model").video, true);
+  const info = infoFromServerModel({ modelId: "test-video-model", supportsVideo: false });
+  assert.equal(info.video, false);
 });

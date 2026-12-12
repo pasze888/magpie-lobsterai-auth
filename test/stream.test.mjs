@@ -14,14 +14,14 @@ function from(chunks) {
   })();
 }
 
-function sseResponse(text, { status = 200 } = {}) {
+function sseResponse(text, { status = 200, contentType = "text/event-stream" } = {}) {
   const body = new ReadableStream({
     start(controller) {
       controller.enqueue(enc.encode(text));
       controller.close();
     },
   });
-  return new Response(body, { status, headers: { "content-type": "text/event-stream" } });
+  return new Response(body, { status, headers: { "content-type": contentType } });
 }
 
 test("sse splits events across chunk boundaries", async () => {
@@ -37,6 +37,19 @@ test("sse carries event names, joins multi-line data, ignores comments", async (
   const got = [];
   for await (const rec of sse(from([": keep-alive\n\nevent: error\ndata: {\"x\":\ndata: 1}\n\n"]))) got.push(rec);
   assert.deepEqual(got, [{ event: "error", data: '{"x":\n1}' }]);
+});
+
+test("sse accepts CRLF and lone CR line endings", async () => {
+  const got = [];
+  for await (const rec of sse(from(["data: a\r\n\r\ndata: b\r\r"]))) got.push(rec);
+  assert.deepEqual(got, [
+    { event: "", data: "a" },
+    { event: "", data: "b" },
+  ]);
+
+  const split = [];
+  for await (const rec of sse(from(["data: a\r", "\n\r\n"]))) split.push(rec);
+  assert.deepEqual(split, [{ event: "", data: "a" }]);
 });
 
 test("statusFor maps LobsterAI business codes", () => {
@@ -82,6 +95,41 @@ test("mergeChunks throws StreamError on an error frame", async () => {
       ),
     (e) => e instanceof StreamError && e.payload.code === 40100,
   );
+});
+
+test("mergeChunks keeps every choice", async () => {
+  const recs = [
+    {
+      event: "",
+      data: JSON.stringify({
+        choices: [
+          { index: 0, delta: { content: "a0" } },
+          { index: 1, delta: { content: "b0" } },
+        ],
+      }),
+    },
+    {
+      event: "",
+      data: JSON.stringify({
+        choices: [
+          { index: 0, delta: { content: "a1" }, finish_reason: "stop" },
+          { index: 1, delta: { content: "b1" }, finish_reason: "length" },
+        ],
+      }),
+    },
+    { event: "", data: "[DONE]" },
+  ];
+  const out = await mergeChunks(
+    (async function* () {
+      for (const r of recs) yield r;
+    })(),
+    "m",
+  );
+  assert.equal(out.choices.length, 2);
+  assert.equal(out.choices[0].message.content, "a0a1");
+  assert.equal(out.choices[0].finish_reason, "stop");
+  assert.equal(out.choices[1].message.content, "b0b1");
+  assert.equal(out.choices[1].finish_reason, "length");
 });
 
 test("adaptChatResponse reassembles non-stream SSE into JSON", async () => {
@@ -135,4 +183,25 @@ test("the expired-token business code 40101 maps to 401", async () => {
   );
   assert.equal(out.status, 401);
   assert.equal(out.headers.get("X-Magpie-Sign-In"), "expired");
+});
+
+test("adaptChatResponse matches the SSE content type case-insensitively", async () => {
+  const resp = sseResponse('data: {"choices":[{"delta":{"content":"hi"}}]}\n\ndata: [DONE]\n\n', {
+    contentType: "Text/Event-Stream",
+  });
+  const out = await _requestInternals.adaptChatResponse(
+    resp,
+    JSON.stringify({ stream: false, model: "m" }),
+  );
+  assert.equal(out.headers.get("content-type"), "application/json");
+  assert.equal((await out.json()).choices[0].message.content, "hi");
+
+  const failed = sseResponse('event: error\ndata: {"code":40101,"message":"expired"}\n\n', {
+    contentType: "Text/Event-Stream; charset=utf-8",
+  });
+  const error = await _requestInternals.adaptChatResponse(
+    failed,
+    JSON.stringify({ stream: false, model: "m" }),
+  );
+  assert.equal(error.status, 401);
 });

@@ -57,3 +57,53 @@ test("usage reads quota and profile with the freshest auth", async () => {
   assert.match(calls[0], /\/api\/user\/quota\?/);
   assert.match(calls[0], /userId=u1/);
 });
+
+test("usage reports a renewal when the request refreshed the token", async () => {
+  const expired = jwt({ sub: "u1", exp: Math.floor(Date.now() / 1000) - 10 });
+  const renewed = jwt({ sub: "u1", exp: Math.floor(Date.now() / 1000) + 7200 });
+  let auth = {
+    type: "oauth",
+    access: expired,
+    refresh: "refresh-1",
+    expires: Date.now() - 10_000,
+    uid: "u1",
+  };
+  const client = {
+    auth: {
+      async set({ body }) {
+        auth = { ...auth, access: body.access, refresh: body.refresh, expires: body.expires };
+      },
+    },
+  };
+  const fetchImpl = async (url) => {
+    const target = String(url);
+    if (target.includes("/api/auth/refresh")) {
+      return Response.json({
+        code: 0,
+        data: { accessToken: renewed, refreshToken: "refresh-2" },
+      });
+    }
+    if (target.includes("/api/user/quota")) {
+      return Response.json({
+        code: 0,
+        data: {
+          planName: "Free",
+          subscriptionStatus: "free",
+          freeCreditsTotal: 100,
+          freeCreditsUsed: 0,
+        },
+      });
+    }
+    if (target.includes("/api/user/profile-summary")) {
+      return Response.json({ code: 0, data: {} });
+    }
+    throw new Error(`unexpected request ${target}`);
+  };
+  const plugin = await LobsterAIAuthPlugin({ client }, { fetchImpl });
+
+  const usage = await plugin.auth.usage(async () => auth);
+
+  assert.equal(usage.error, undefined);
+  assert.equal(usage.signIn, "renewed");
+  assert.equal(usage.windows.length, 1);
+});

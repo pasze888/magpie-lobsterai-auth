@@ -49,6 +49,15 @@ test("chat requests carry the desktop trace context and user message", () => {
   assert.equal(headers.get("sec-fetch-site"), "none");
 });
 
+test("a lone surrogate in the user message does not break the trace headers", () => {
+  const headers = applyClientTrace(
+    new Headers(),
+    JSON.stringify({ messages: [{ role: "user", content: "\ud800 hi" }] }),
+  );
+  assert.ok(headers.get("traceparent"));
+  assert.equal(headers.get("x-lobster-user-message"), "%EF%BF%BD%20hi");
+});
+
 test("keeps DeepSeek Harness text but strips resale signatures", () => {
   const input = {
     model: "deepseek-flash",

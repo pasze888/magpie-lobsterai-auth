@@ -17,6 +17,12 @@
 - wreq 的平台指纹跟随声称平台（macOS 宿主用 `macos`，其余用 `windows`），与 UA / client hints 一致。
 - `resolveThinkingLevel` 在模型没有 `off` 档时回退到默认档，不再发送未声明的 `off`。
 - 粘贴回调输入中带 `&` 但解析不出 `code` 时按无法识别处理，不再把整串当授权码。
+- SSE 解析支持 CR / CRLF 行尾，不再只认 `\n`。
+- SSE 响应的 `content-type` 按大小写不敏感匹配，`Text/Event-Stream` 也能正常重组和映射错误。
+- 非流式重组保留所有 `choice`，不再只保留 index 0（`n > 1` 时不再丢结果）。
+- 用户消息含孤立代理项（lone surrogate）时，`x-lobster-user-message` 编码不再抛 `URIError`
+  导致整个请求失败；替换为 U+FFFD。
+- 服务端显式 `supportsVideo: false` 时清除之前记住的视频能力，与图片 / 思考 / 工具能力的处理一致。
 
 ## [0.5.1] - 2026-12-12
 
