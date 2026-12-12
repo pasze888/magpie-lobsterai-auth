@@ -11,6 +11,9 @@ npm run lint           # ESLint：no-use-before-define / no-unused-vars 等
 npm run verify         # 以上全部（test + check + lint）
 ```
 
+> 运行时 Node ≥20.3；开发工具（ESLint 10）要求 Node `^20.19 || ^22.13 || >=24`。低于该版本仍可
+> `npm test` / `npm run check`，但 `npm run lint` / `npm run verify` 会失败。
+
 注意：
 
 - **运行时**是 Magpie 的 Bun；出站请求走 `wreq-js`（native）。如果直接 `magpie plugin add ./`

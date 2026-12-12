@@ -12,6 +12,7 @@ npm run lint
 npm run verify     # test + check + lint
 ```
 
+- 运行时 Node ≥20.3；`npm run lint` / `npm run verify` 需要 Node `^20.19 || ^22.13 || >=24`（ESLint 10）。
 - `index.mjs` 只放 Magpie 需要的 hook，认证、请求、模型、用量分别在 `lib/` 下。
 - 测试用 `node:test`，网络请求全部 mock，不要在测试里写真实 token。
 - 改模型映射时同步更新 `lib/catalog.mjs` 里的静态快照。

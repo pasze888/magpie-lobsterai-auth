@@ -112,6 +112,8 @@ npm run lint
 npm run verify     # test + check + lint
 ```
 
+> The runtime needs Node ≥20.3; `npm run lint` / `npm run verify` need Node `^20.19 || ^22.13 || >=24` (ESLint 10).
+
 See [docs/development.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/development.md);
 release process in [CONTRIBUTING.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/CONTRIBUTING.md).
 

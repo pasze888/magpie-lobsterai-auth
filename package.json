@@ -46,6 +46,13 @@
   "engines": {
     "node": ">=20.3"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^20.19.0 || ^22.13.0 || >=24",
+      "onFail": "warn"
+    }
+  },
   "scripts": {
     "test": "node --test",
     "check": "node scripts/check.mjs",

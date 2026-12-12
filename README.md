@@ -129,6 +129,8 @@ npm run lint
 npm run verify     # test + check + lint
 ```
 
+> 运行时 Node ≥20.3；`npm run lint` / `npm run verify` 需要 Node `^20.19 || ^22.13 || >=24`（ESLint 10）。
+
 见 [开发](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/development.md)；发布流程见
 [CONTRIBUTING.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/CONTRIBUTING.md)。
 
