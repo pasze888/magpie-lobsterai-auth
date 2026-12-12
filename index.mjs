@@ -21,6 +21,7 @@ import {
 } from "./lib/auth.mjs";
 import { readAuth } from "./lib/auth-state.mjs";
 import { SIGN_IN, signedOut } from "./lib/errors.mjs";
+import { debug } from "./lib/log.mjs";
 import {
   infoFromServerModel,
   magpieModel,
@@ -63,9 +64,13 @@ async function readCreditProfile(ctx, auth) {
       ctx,
     );
     const body = await responseJson(response);
-    if (!response.ok || !body || body.code !== 0 || !body.data) return null;
+    if (!response.ok || !body || body.code !== 0 || !body.data) {
+      debug("usage.profile.fallback", { status: response.status, code: body?.code });
+      return null;
+    }
     return body.data;
-  } catch {
+  } catch (error) {
+    debug("usage.profile.failed", { message: error?.message });
     return null;
   }
 }
@@ -96,18 +101,18 @@ function authResultFromExchange(data) {
   };
 }
 
-async function validatePastedTokens(access, refresh) {
+async function validatePastedTokens(access, refresh, fetchImpl = wreqImpl) {
   let nextAccess = access;
   let nextRefresh = refresh;
-  let modelResponse = await wreqImpl(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
+  let modelResponse = await fetchImpl(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
     headers: requestHeaders(nextAccess),
     signal: AbortSignal.timeout(30_000),
   });
   if (modelResponse.status === 401 && nextRefresh) {
-    const rotated = await refreshTokens(nextRefresh, wreqImpl);
+    const rotated = await refreshTokens(nextRefresh, fetchImpl);
     nextAccess = rotated.access;
     nextRefresh = rotated.refresh;
-    modelResponse = await wreqImpl(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
+    modelResponse = await fetchImpl(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
       headers: requestHeaders(nextAccess),
       signal: AbortSignal.timeout(30_000),
     });
@@ -120,7 +125,7 @@ async function validatePastedTokens(access, refresh) {
   }
   let profile = null;
   try {
-    const profileResponse = await wreqImpl(withQuery(PROFILE_PATH, { uid: accountFromAccess(nextAccess).uid }), {
+    const profileResponse = await fetchImpl(withQuery(PROFILE_PATH, { uid: accountFromAccess(nextAccess).uid }), {
       headers: requestHeaders(nextAccess),
       signal: AbortSignal.timeout(15_000),
     });
@@ -273,7 +278,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
             }
             let validated;
             try {
-              validated = await validatePastedTokens(access, refresh);
+              validated = await validatePastedTokens(access, refresh, httpFetch);
             } catch (error) {
               return {
                 type: "failed",
@@ -325,6 +330,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
         try {
           return await claimDailyCheckIn({ getAuth, client, fetchImpl: httpFetch, userId: auth?.uid });
         } catch (error) {
+          debug("checkin.failed", { message: error?.message, signIn: error?.signIn });
           return {
             outcome: "failed",
             message: error instanceof Error ? error.message : String(error),
@@ -371,6 +377,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
             signIn: renewed ? SIGN_IN.renewed : SIGN_IN.kept,
           };
         } catch (error) {
+          debug("usage.failed", { message: error?.message, signIn: error?.signIn });
           return {
             error: error instanceof Error ? error.message : String(error),
             windows: [],
@@ -401,6 +408,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
             );
           }
           if (!response.ok || !body || body.code !== 0 || !Array.isArray(body.data)) {
+            debug("models.fallback", { status: response.status, code: body?.code });
             return have;
           }
           const accessible = body.data.filter(
@@ -408,7 +416,10 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
               model?.accessible !== false &&
               !VIRTUAL_MODELS.has(String(model?.modelId ?? model?.id ?? "")),
           );
-          if (accessible.length === 0) return have;
+          if (accessible.length === 0) {
+            debug("models.empty", { status: response.status });
+            return have;
+          }
           rememberServerModels(accessible);
           const out = {};
           for (const raw of accessible) {
@@ -419,6 +430,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
           return Object.keys(out).length > 0 ? out : have;
         } catch (error) {
           if (error?.signIn === SIGN_IN.expired) throw error;
+          debug("models.error", { message: error?.message });
           return have;
         }
       },
