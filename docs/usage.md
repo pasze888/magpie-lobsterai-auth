@@ -9,8 +9,8 @@ LobsterAI 把积分分成两块，插件两个接口都读：
 所以账号卡片会按来源分别显示，余额取 `totalCreditsRemaining`：300 的赠送 + 每天签到 100，
 签到两天就是 500。只读 `/api/user/quota` 会少算签到和活动发的部分。
 
-每行显示的是服务端给的剩余额度，插件不自己折算「已用 / 总额」。窗口里能给出最早到期的一批
-（`runsOut` / `runsOutAt`），Magpie 的路由因此可以优先用完快过期的账号。
+每行显示的是服务端给的额度：套餐窗口带 `used` / `limit`，活动积分项带 `balance`；到期时间统一在
+`resetsAt` 里，Magpie 的路由可以据此优先用完快过期的账号。
 
-`auth.usage` 上报的是 `kept`：插件自己不续期（续期交给 Magpie 的 `auth.refresh`），所以不声称
-做过一次没做的续期。
+`auth.usage` 走请求管线：access token 过期时会在读取前续期，此时上报 `signIn: "renewed"`；没有
+续期则上报 `kept`。续期失败但不是终态时仍报 `kept`，不会把账号误标为失效。

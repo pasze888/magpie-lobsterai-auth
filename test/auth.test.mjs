@@ -150,6 +150,7 @@ test("parseCallbackInput rejects mismatched state, login URL, missing code, and 
     /缺少授权码/,
   );
   assert.throws(() => parseCallbackInput("not a code with spaces", "st-ok"), /无法识别/);
+  assert.throws(() => parseCallbackInput("a&b=c", "st-ok"), /无法识别/);
 });
 
 test("manual callback login method uses method=code and exchanges pasted callback URL", async () => {

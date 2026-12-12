@@ -10,11 +10,11 @@ https://lobsterai-server.youdao.com/api/proxy/v1/chat/completions
 
 1. **去订阅签名**（`lib/identity.mjs`）：只改写会暴露“你在转卖另一个订阅产品”的强签名——
    `x-anthropic-billing-header` 行、`You are Claude Code, Anthropic's official CLI…`、Codex CLI
-   那几行。用户内容、工具结果、工具描述不动；**不再**隐藏 DeepSeek Harness 名字（官方产品本身
-   就是 DSH，隐藏它反而更不像官方）。
+   那几行。改写范围是所有消息的文本内容（含用户消息与工具结果）以及 `system`，工具定义
+   （`tools[]`）不动；**不再**隐藏 DeepSeek Harness 名字（官方产品本身就是 DSH，隐藏它反而更不像官方）。
 2. **Kimi / 思考档位改写**（`lib/request.mjs`、`lib/catalog.mjs`）：见 [模型与思考档位](models.md)。
 3. **归属字段**（`lib/attribution.mjs`）：`firstKeyfrom`/`latestKeyfrom`=`official`、`version`、
-   `uuid`（安装标识）、`userId`（有账号时）。拼在请求 URL 或 auth body 上。
+   `uuid`（安装标识）、`userId`（有账号时）。拼在每个出站请求的 URL 或 auth body 上。
 4. **客户端头**（`lib/request.mjs` `requestHeaders`）：完整桌面端 UA + Chromium client hints +
    `accept-language` + `X-LobsterAI-Client-Version` / `-Capabilities`（+ 企业账号两个头）。
 5. **trace 头**（`applyClientTrace`）：`traceparent`、`x-lobster-turn-id`、`x-lobster-user-message`；

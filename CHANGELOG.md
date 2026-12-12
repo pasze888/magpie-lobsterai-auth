@@ -5,6 +5,19 @@
 
 ## [Unreleased]
 
+### 修复
+
+- `auth.usage` 在声明 `latest` 之前就引用了它，导致用量读取每次抛 `ReferenceError`；现在先读最新
+  auth 再发请求，请求后再读一次判断是否续期。
+- SSE 错误帧里的过期码 `40101` 与 `40100` 一样还原成 HTTP 401，并带 `X-Magpie-Sign-In: expired`。
+- 套餐重置 / 订阅到期时间按 LobsterAI 的无时区北京时间解析（与积分项一致），不再受宿主机时区影响；
+  纯日期（如 `2026-12-16`）也能识别。
+- 签到 `until` 在 DST 切换日按目标 0 点的真实偏移计算，不再差 1 小时。
+- 出站请求（含聊天）的 URL 补齐归属字段；401 续期后的重试保持同一个 `traceparent` / turn id。
+- wreq 的平台指纹跟随声称平台（macOS 宿主用 `macos`，其余用 `windows`），与 UA / client hints 一致。
+- `resolveThinkingLevel` 在模型没有 `off` 档时回退到默认档，不再发送未声明的 `off`。
+- 粘贴回调输入中带 `&` 但解析不出 `code` 时按无法识别处理，不再把整串当授权码。
+
 ## [0.5.1] - 2026-12-12
 
 ### 变更

@@ -1,15 +1,18 @@
+process.env.LOBSTERAI_INSTALLATION_UUID ||= "test-install-uuid";
 import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
   adaptRequestBody,
   applyKimiK3Contract,
+  authorizedFetch,
   isKimiK3,
   requestHeaders,
   applyClientTrace,
   resolveThinkingLevel,
 } from "../lib/request.mjs";
 import { magpieModel, modelInfo, rememberServerModels } from "../lib/catalog.mjs";
+import { emulationOs } from "../lib/constants.mjs";
 
 test("desktop UA and client hints are consistent, never a Linux build", () => {
   const headers = requestHeaders("test-token");
@@ -258,4 +261,75 @@ test("models without thinkingConfig use measured levels via reasoning_effort pas
   );
   assert.equal(out.reasoning_effort, "high");
   assert.equal("lobsterai_options" in out, false);
+});
+
+test("transport emulation follows the claimed platform", () => {
+  const saved = process.env.LOBSTERAI_CLIENT_PLATFORM;
+  delete process.env.LOBSTERAI_CLIENT_PLATFORM;
+  try {
+    assert.equal(emulationOs("darwin"), "macos");
+    assert.equal(emulationOs("win32"), "windows");
+    assert.equal(emulationOs("linux"), "windows");
+  } finally {
+    if (saved !== undefined) process.env.LOBSTERAI_CLIENT_PLATFORM = saved;
+  }
+});
+
+test("every outbound request carries attribution on the URL", async () => {
+  const seen = [];
+  const fetchImpl = async (url) => {
+    seen.push(String(url));
+    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const auth = { access: "token", refresh: "r1", expires: Date.now() + 3_600_000, uid: "u1" };
+  await authorizedFetch(
+    "https://example.invalid/api/proxy/v1/chat/completions",
+    {
+      method: "POST",
+      body: JSON.stringify({ model: "deepseek-flash", messages: [{ role: "user", content: "hi" }] }),
+    },
+    { getAuth: async () => auth, fetchImpl },
+  );
+  const parsed = new URL(seen[0]);
+  assert.equal(parsed.searchParams.get("firstKeyfrom"), "official");
+  assert.equal(parsed.searchParams.get("latestKeyfrom"), "official");
+  assert.equal(parsed.searchParams.get("userId"), "u1");
+  assert.ok(parsed.searchParams.get("uuid"));
+  assert.ok(parsed.searchParams.get("version"));
+});
+
+test("a refreshed retry keeps the same turn id", async () => {
+  const turnIds = [];
+  const fetchImpl = async (url, init) => {
+    if (String(url).includes("/api/auth/refresh")) {
+      return Response.json({ code: 0, data: { accessToken: "new", refreshToken: "r2" } });
+    }
+    turnIds.push(init.headers.get("x-lobster-turn-id"));
+    if (turnIds.length === 1) return new Response("{}", { status: 401 });
+    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const auth = { access: "old", refresh: "r1", expires: Date.now() + 3_600_000, uid: "u1" };
+  await authorizedFetch(
+    "https://example.invalid/api/proxy/v1/chat/completions",
+    {
+      method: "POST",
+      body: JSON.stringify({ model: "deepseek-flash", messages: [{ role: "user", content: "hi" }] }),
+    },
+    { getAuth: async () => auth, fetchImpl },
+  );
+  assert.equal(turnIds.length, 2);
+  assert.ok(turnIds[0]);
+  assert.equal(turnIds[0], turnIds[1]);
+});
+
+test("a model without an off level falls back to its default", () => {
+  const thinking = {
+    options: [
+      { level: "high", openclawLevel: "high" },
+      { level: "max", openclawLevel: "xhigh" },
+    ],
+    defaultLevel: "high",
+  };
+  assert.equal(resolveThinkingLevel(thinking, "none"), "high");
+  assert.equal(resolveThinkingLevel(thinking, "off"), "high");
 });
