@@ -12,6 +12,8 @@ Kimi、MiniMax、Doubao 等真实模型。
 - 官方客户端的“快速”（`yd-fast`）和“旗舰”（`yd-ultra`）是服务端按会话解析的虚拟预设，
   不是可直接请求的模型。本插件不列出这两个 ID；需要路由时用 Magpie 的模型路由组。
 - 模型列表读取失败时保留内置快照（2026-11-13）；登录后再次读取会刷新。
+- 订阅专有模型（`qwen4-max`、`glm-5.4`、`kimi-k3.1-pro-highspeed`）只对有效订阅账号显示；
+  静态回退会读取 `/api/user/quota` 的套餐状态，免费或读取失败时隐藏。
 - 模型上的 `rate` 是 LobsterAI 的**积分倍率**，不是美元价格；`limitedFreeActive` 为 true
   的模型标记为免费。
 

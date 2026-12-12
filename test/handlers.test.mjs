@@ -212,6 +212,46 @@ test("models falls back to the configured list on errors", async () => {
   assert.deepEqual(await plugin.provider.models({ models: have }, {}), have);
 });
 
+test("models hides subscription-only entries on the free plan", async () => {
+  const fetchImpl = async (url) => {
+    const target = String(url);
+    if (target.includes("/api/models/available")) return new Response("boom", { status: 500 });
+    if (target.includes("/api/user/quota")) {
+      return Response.json({ code: 0, data: { subscriptionStatus: "free" } });
+    }
+    throw new Error(`unexpected ${target}`);
+  };
+  const plugin = await LobsterAIAuthPlugin({ client: null }, { fetchImpl });
+  const have = {
+    "qwen4-max": { name: "Q" },
+    "kimi-k3.1-pro-highspeed": { name: "K" },
+    "glm-5.4": { name: "G" },
+  };
+  const models = await plugin.provider.models({ models: have }, { auth });
+  assert.equal(models["qwen4-max"], undefined);
+  assert.equal(models["kimi-k3.1-pro-highspeed"], undefined);
+  assert.equal(models["glm-5.4"], undefined);
+});
+
+test("models keeps subscription-only entries on a paid plan", async () => {
+  const fetchImpl = async (url) => {
+    const target = String(url);
+    if (target.includes("/api/models/available")) return new Response("boom", { status: 500 });
+    if (target.includes("/api/user/quota")) {
+      return Response.json({ code: 0, data: { subscriptionStatus: "active" } });
+    }
+    throw new Error(`unexpected ${target}`);
+  };
+  const plugin = await LobsterAIAuthPlugin({ client: null }, { fetchImpl });
+  const models = await plugin.provider.models(
+    { models: { "glm-5.4": { name: "G" } } },
+    { auth },
+  );
+  assert.ok(models["qwen4-max"]);
+  assert.ok(models["kimi-k3.1-pro-highspeed"]);
+  assert.ok(models["glm-5.4"]);
+});
+
 test("models marks a terminal 401 as expired", async () => {
   const fetchImpl = async (url) => {
     if (String(url).includes("/api/auth/refresh")) {

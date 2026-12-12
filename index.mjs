@@ -27,6 +27,7 @@ import {
   magpieModel,
   rememberServerModels,
   staticConfigModels,
+  SUBSCRIPTION_ONLY_MODELS,
 } from "./lib/catalog.mjs";
 import { authorizedFetch, requestHeaders } from "./lib/request.mjs";
 import { claimDailyCheckIn } from "./lib/checkin.mjs";
@@ -73,6 +74,40 @@ async function readCreditProfile(ctx, auth) {
     debug("usage.profile.failed", { message: error?.message });
     return null;
   }
+}
+
+function paidPlan(data) {
+  const status = String(data?.subscriptionStatus ?? "").toLowerCase();
+  return status === "active"
+    || status === "enterprise"
+    || status === "trialing"
+    || (typeof data?.monthlyCreditsLimit === "number" && data.monthlyCreditsLimit > 0);
+}
+
+// The live catalog marks subscription-only models accessible:false for free
+// accounts, but the static fallback has no per-account flags. Ask the quota
+// endpoint which plan this account is on; unknown or failed reads count as free.
+async function usesSubscriptionModels(ctx, auth) {
+  try {
+    const response = await authorizedFetch(
+      withQuery(QUOTA_PATH, auth),
+      { method: "GET", headers: { accept: "application/json" } },
+      ctx,
+    );
+    const body = await responseJson(response);
+    if (!response.ok || !body || body.code !== 0 || !body.data) return false;
+    return paidPlan(body.data);
+  } catch (error) {
+    debug("models.plan.failed", { message: error?.message });
+    return false;
+  }
+}
+
+function visibleModels(models, subscription) {
+  if (subscription) return models;
+  return Object.fromEntries(
+    Object.entries(models).filter(([id]) => !SUBSCRIPTION_ONLY_MODELS.has(id)),
+  );
 }
 
 function accountLabel(account, enterprise) {
@@ -393,7 +428,20 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
       id: PROVIDER,
       async models(provider, { auth } = {}) {
         const have = provider?.models ?? {};
-        if (!auth?.access && !auth?.refresh) return have;
+        if (!auth?.access && !auth?.refresh) return visibleModels(have, false);
+        const fallback = async () => {
+          const subscription = await usesSubscriptionModels(
+            { getAuth: async () => auth, client, fetchImpl: httpFetch },
+            auth,
+          );
+          const subscribed = subscription
+            ? Object.fromEntries(
+                Object.entries(staticConfigModels({ includeSubscriptionOnly: true }))
+                  .filter(([id]) => SUBSCRIPTION_ONLY_MODELS.has(id)),
+              )
+            : {};
+          return visibleModels({ ...subscribed, ...have }, subscription);
+        };
         try {
           const response = await authorizedFetch(
             withQuery(MODELS_PATH, auth),
@@ -409,7 +457,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
           }
           if (!response.ok || !body || body.code !== 0 || !Array.isArray(body.data)) {
             debug("models.fallback", { status: response.status, code: body?.code });
-            return have;
+            return await fallback();
           }
           const accessible = body.data.filter(
             (model) =>
@@ -418,7 +466,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
           );
           if (accessible.length === 0) {
             debug("models.empty", { status: response.status });
-            return have;
+            return await fallback();
           }
           rememberServerModels(accessible);
           const out = {};
@@ -427,11 +475,11 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
             if (!info) continue;
             out[info.id] = magpieModel(info, have[info.id]);
           }
-          return Object.keys(out).length > 0 ? out : have;
+          return Object.keys(out).length > 0 ? out : await fallback();
         } catch (error) {
           if (error?.signIn === SIGN_IN.expired) throw error;
           debug("models.error", { message: error?.message });
-          return have;
+          return await fallback();
         }
       },
     },

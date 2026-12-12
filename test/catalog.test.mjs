@@ -7,6 +7,7 @@ import {
   magpieModel,
   modelInfo,
   rememberServerModels,
+  staticConfigModels,
   variantsFromThinking,
 } from "../lib/catalog.mjs";
 
@@ -18,6 +19,13 @@ test("static catalog covers the current plan models", () => {
   assert.ok(modelInfo("qwen4-max"));
   assert.ok(modelInfo("kimi-k3.1-pro-highspeed"));
   assert.equal(modelInfo("kimi-k3").output, 1_048_576);
+});
+
+test("static catalog hides subscription-only models unless asked", () => {
+  assert.equal(staticConfigModels()["qwen4-max"], undefined);
+  assert.equal(staticConfigModels()["kimi-k3.1-pro-highspeed"], undefined);
+  assert.ok(staticConfigModels({ includeSubscriptionOnly: true })["qwen4-max"]);
+  assert.ok(staticConfigModels({ includeSubscriptionOnly: true })["kimi-k3.1-pro-highspeed"]);
 });
 
 test("server metadata replaces the static entry", () => {
