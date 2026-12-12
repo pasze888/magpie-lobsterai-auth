@@ -8,6 +8,8 @@ cd magpie-lobsterai-auth
 magpie plugin add .
 npm test
 npm run check
+npm run lint
+npm run verify     # test + check + lint
 ```
 
 - `index.mjs` 只放 Magpie 需要的 hook，认证、请求、模型、用量分别在 `lib/` 下。

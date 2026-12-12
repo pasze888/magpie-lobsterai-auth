@@ -125,6 +125,8 @@ bun install
 magpie plugin add ./
 npm test
 npm run check
+npm run lint
+npm run verify     # test + check + lint
 ```
 
 见 [开发](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/development.md)；发布流程见

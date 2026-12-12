@@ -48,7 +48,9 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check index.mjs && node --check lib/assemble.mjs && node --check lib/attribution.mjs && node --check lib/auth.mjs && node --check lib/catalog.mjs && node --check lib/checkin.mjs && node --check lib/constants.mjs && node --check lib/identity.mjs && node --check lib/request.mjs && node --check lib/sse.mjs && node --check lib/stream-error.mjs && node --check lib/usage.mjs && node --check lib/util.mjs && node --check lib/wreq.mjs && node --check scripts/release.mjs"
+    "check": "node scripts/check.mjs",
+    "lint": "eslint .",
+    "verify": "npm test && npm run check && npm run lint"
   },
   "magpie": {
     "name": "LobsterAI",
@@ -61,5 +63,10 @@
   },
   "dependencies": {
     "wreq-js": "^3.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
   }
 }

@@ -6,7 +6,9 @@ cd magpie-lobsterai-auth
 bun install            # 运行时的 wreq-js binding；本地路径安装不会自动装依赖
 magpie plugin add ./   # 文件夹就地加载
 npm test               # node --test，网络请求全部 mock，不需要 LobsterAI 账号
-npm run check          # 全部文件的语法检查
+npm run check          # 全部文件的语法检查（自动遍历 lib/ scripts/ test/）
+npm run lint           # ESLint：no-use-before-define / no-unused-vars 等
+npm run verify         # 以上全部（test + check + lint）
 ```
 
 注意：

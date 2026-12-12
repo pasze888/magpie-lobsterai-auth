@@ -1,5 +1,5 @@
 import {
-  LOGIN_TIMEOUT_MS,
+  ICON_URL,
   MAX_CONCURRENCY,
   MAX_SESSION_HEADER_LENGTH,
   NPM,
@@ -19,10 +19,11 @@ import {
   refreshTokens,
   tokenExpiry,
 } from "./lib/auth.mjs";
+import { readAuth } from "./lib/auth-state.mjs";
+import { SIGN_IN, signedOut } from "./lib/errors.mjs";
 import {
   infoFromServerModel,
   magpieModel,
-  modelInfo,
   rememberServerModels,
   staticConfigModels,
 } from "./lib/catalog.mjs";
@@ -64,19 +65,6 @@ async function readCreditProfile(ctx, auth) {
     const body = await responseJson(response);
     if (!response.ok || !body || body.code !== 0 || !body.data) return null;
     return body.data;
-  } catch {
-    return null;
-  }
-}
-
-function authFailure(message) {
-  return Object.assign(new Error(message), { signIn: "expired" });
-}
-
-async function readAuth(getAuth) {
-  if (!getAuth) return null;
-  try {
-    return await getAuth();
   } catch {
     return null;
   }
@@ -187,7 +175,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
 
     auth: {
       provider: PROVIDER,
-      icon: "https://raw.githubusercontent.com/netease-youdao/LobsterAI/main/public/logo.png",
+      icon: ICON_URL,
       maxConcurrency: MAX_CONCURRENCY,
       refreshLead: REFRESH_LEAD_MS,
       rotating: true,
@@ -310,7 +298,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
         const ctx = { getAuth, client, fetchImpl: httpFetch };
         return {
           baseURL: PROXY_BASE,
-          apiKey: "lobsterai",
+          apiKey: PROVIDER,
           async fetch(input, init = {}) {
             return authorizedFetch(input, init, ctx);
           },
@@ -332,7 +320,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
       async checkin(getAuth) {
         const auth = await readAuth(getAuth);
         if (!auth?.access && !auth?.refresh) {
-          return { outcome: "failed", message: "LobsterAI 未登录", signIn: "expired" };
+          return { outcome: "failed", message: "LobsterAI 未登录", signIn: SIGN_IN.expired };
         }
         try {
           return await claimDailyCheckIn({ getAuth, client, fetchImpl: httpFetch, userId: auth?.uid });
@@ -340,7 +328,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
           return {
             outcome: "failed",
             message: error instanceof Error ? error.message : String(error),
-            ...(error?.signIn === "expired" ? { signIn: "expired" } : {}),
+            ...(error?.signIn === SIGN_IN.expired ? { signIn: SIGN_IN.expired } : {}),
           };
         }
       },
@@ -348,7 +336,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
       async usage(getAuth) {
         const auth = await readAuth(getAuth);
         if (!auth?.access && !auth?.refresh) {
-          return { error: "LobsterAI 未登录", windows: [], signIn: "kept" };
+          return { error: "LobsterAI 未登录", windows: [], signIn: SIGN_IN.kept };
         }
         try {
           // Read the freshest auth before the request (the quota URL carries
@@ -368,25 +356,27 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
             return {
               error: firstString(body?.message, "LobsterAI 登录已过期，请重新登录"),
               windows: [],
-              signIn: renewed ? "renewed" : "expired",
+              signIn: renewed ? SIGN_IN.renewed : SIGN_IN.expired,
             };
           }
           if (!response.ok || !body || body.code !== 0 || !body.data) {
             return {
               error: firstString(body?.message, `LobsterAI 额度读取失败（HTTP ${response.status}）`),
               windows: [],
-              signIn: renewed ? "renewed" : "kept",
+              signIn: renewed ? SIGN_IN.renewed : SIGN_IN.kept,
             };
           }
           return {
             ...normalizeQuota(body.data, latest ?? auth, profile),
-            signIn: renewed ? "renewed" : "kept",
+            signIn: renewed ? SIGN_IN.renewed : SIGN_IN.kept,
           };
         } catch (error) {
           return {
             error: error instanceof Error ? error.message : String(error),
             windows: [],
-            ...(error?.signIn === "expired" ? { signIn: "expired" } : { signIn: "kept" }),
+            ...(error?.signIn === SIGN_IN.expired
+              ? { signIn: SIGN_IN.expired }
+              : { signIn: SIGN_IN.kept }),
           };
         }
       },
@@ -406,7 +396,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
           const body = await responseJson(response);
           const kept = response.headers.get("X-Magpie-Sign-In") === "kept";
           if (!kept && (response.status === 401 || isExpiredCode(body?.code))) {
-            throw authFailure(
+            throw signedOut(
               firstString(body?.message, "LobsterAI 登录已过期，请重新登录"),
             );
           }
@@ -428,7 +418,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
           }
           return Object.keys(out).length > 0 ? out : have;
         } catch (error) {
-          if (error?.signIn === "expired") throw error;
+          if (error?.signIn === SIGN_IN.expired) throw error;
           return have;
         }
       },
@@ -445,23 +435,3 @@ export async function LobsterAIAuthPlugin({ client } = {}, { fetchImpl = wreqImp
     },
   };
 }
-
-export const _internal = {
-  LOGIN_TIMEOUT_MS,
-  MODELS_PATH,
-  QUOTA_PATH,
-  accountFromAccess,
-  beginBrowserLogin,
-  beginManualBrowserLogin,
-  claimDailyCheckIn,
-  exchangeCode,
-  modelInfo,
-  normalizeQuota,
-  parseCallbackInput,
-  parseJson,
-  refreshTokens,
-  sessionHeader,
-  tokenExpiry,
-  validatePastedTokens,
-  withQuery,
-};

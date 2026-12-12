@@ -2,7 +2,8 @@ process.env.LOBSTERAI_INSTALLATION_UUID ||= "test-install-uuid";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { claimDailyCheckIn, nextLocalMidnight } from "../lib/checkin.mjs";
+import { claimDailyCheckIn } from "../lib/checkin.mjs";
+import { nextLocalMidnight } from "../lib/time.mjs";
 
 function jwt(payload) {
   return `x.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.y`;
