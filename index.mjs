@@ -33,7 +33,6 @@ import { authorizedFetch, requestHeaders } from "./lib/request.mjs";
 import { claimDailyCheckIn } from "./lib/checkin.mjs";
 import { isExpiredCode, normalizeQuota } from "./lib/usage.mjs";
 import { firstString, parseJson } from "./lib/util.mjs";
-import { appendAttribution } from "./lib/attribution.mjs";
 import { wreqFetch as wreqImpl } from "./lib/wreq.mjs";
 
 const MODELS_PATH = "/api/models/available";
@@ -394,9 +393,9 @@ export async function LobsterAIAuthPlugin({ client } = {}, options = {}) {
           return { error: "LobsterAI 未登录", windows: [], signIn: SIGN_IN.kept };
         }
         try {
-          // Read the freshest auth before the request (the quota URL carries
-          // userId); read it again afterwards to detect a refresh.
-          const before = await readAuth(getAuth);
+          // The quota URL no longer carries the userId, so the auth read at the
+          // top of this hook is the one that matters; read it again afterwards
+          // to detect a refresh.
           const response = await authorizedFetch(
             endpoint(QUOTA_PATH),
             { method: "GET", headers: { accept: "application/json" } },
