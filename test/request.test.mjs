@@ -112,6 +112,59 @@ test("thinking effort is folded into lobsterai_options", () => {
   assert.equal("reasoning_effort" in out, false);
 });
 
+test("effort aliases are removed without losing unrelated options", () => {
+  const out = JSON.parse(adaptRequestBody(JSON.stringify({
+    model: "deepseek-flash", reasoning_effort: "xhigh", reasoningEffort: "low",
+    reasoning: { effort: "low", summary: "auto" },
+    lobsterai_options: { extra: true, thinking: { budget: 100 } },
+  })));
+  assert.deepEqual(out.reasoning, { summary: "auto" });
+  assert.equal(out.reasoningEffort, undefined);
+  assert.deepEqual(out.lobsterai_options, {
+    version: 1, extra: true, thinking: { budget: 100, level: "max" },
+  });
+  assert.equal(applyKimiK3Contract({ reasoning: { effort: "low" } }).reasoning, undefined);
+});
+
+test("JSON bodies preserve options across binary and Request inputs", async () => {
+  const url = "https://example.invalid/chat";
+  const text = JSON.stringify({ model: "deepseek-flash", reasoning: { effort: "xhigh" } });
+  const bytes = new TextEncoder().encode(text);
+  const headers = { "content-type": "application/json", "content-length": String(bytes.length) };
+  const ctx = {
+    getAuth: async () => ({ access: "test", expires: Date.now() + 3600000 }),
+    fetchImpl: async (_, init) => {
+      assert.equal(init.headers.get("content-length"), null);
+      assert.equal(init.headers.get("content-type"), "application/json");
+      return Response.json(JSON.parse(init.body));
+    },
+  };
+  for (const body of [bytes.buffer, new DataView(bytes.buffer), new Blob([text], { type: "application/json" }), new Request(url, { method: "POST", headers, body: text })]) {
+    const response = body instanceof Request
+      ? await authorizedFetch(body, {}, ctx)
+      : await authorizedFetch(url, { method: "POST", headers: body instanceof Blob ? {} : headers, body }, ctx);
+    const result = await response.json();
+    assert.equal(result.reasoning, undefined);
+    assert.equal(result.lobsterai_options.thinking.level, "max");
+  }
+});
+
+test("a consumed upload returns the original 401 without resending", async () => {
+  let calls = 0;
+  const body = new Response("upload").body;
+  const response = await authorizedFetch("https://example.invalid/chat", { method: "POST", body }, {
+    getAuth: async () => ({ access: "test", refresh: "test", expires: Date.now() + 3600000 }),
+    fetchImpl: async (_, init) => {
+      calls++;
+      assert.equal(await new Response(init.body).text(), "upload");
+      return new Response("denied", { status: 401 });
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(response.status, 401);
+  assert.equal(await response.text(), "denied");
+});
+
 test("a missing effort uses the model default", () => {
   const out = JSON.parse(
     adaptRequestBody(JSON.stringify({ model: "glm-5.3-flash" }), "glm-5.3-flash"),
