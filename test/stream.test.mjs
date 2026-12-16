@@ -24,6 +24,18 @@ function sseResponse(text, { status = 200, contentType = "text/event-stream" } =
   return new Response(body, { status, headers: { "content-type": contentType } });
 }
 
+test("concurrent SSE readers keep split UTF-8 characters isolated", async () => {
+  const bytes = enc.encode("data: 中文\n\n");
+  const first = sse((async function* () {
+    yield bytes.slice(0, 7);
+    assert.deepEqual(await Array.fromAsync(sse(from(["data: other\n\n"]))), [
+      { event: "", data: "other" },
+    ]);
+    yield bytes.slice(7);
+  })());
+  assert.deepEqual(await Array.fromAsync(first), [{ event: "", data: "中文" }]);
+});
+
 test("sse splits events across chunk boundaries", async () => {
   const got = [];
   for await (const rec of sse(from(['data: {"a"', ':1}\n\n', "data: [DONE]\n\n"]))) got.push(rec);
