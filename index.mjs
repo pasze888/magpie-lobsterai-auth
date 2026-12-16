@@ -29,10 +29,11 @@ import {
   staticConfigModels,
   SUBSCRIPTION_ONLY_MODELS,
 } from "./lib/catalog.mjs";
-import { authorizedFetch, requestHeaders } from "./lib/request.mjs";
+import { authorizedFetch, requestHeaders, withClientIdentity } from "./lib/request.mjs";
 import { claimDailyCheckIn } from "./lib/checkin.mjs";
 import { isExpiredCode, normalizeQuota } from "./lib/usage.mjs";
 import { firstString, parseJson } from "./lib/util.mjs";
+import { appendAttribution } from "./lib/attribution.mjs";
 import { wreqFetch as wreqImpl } from "./lib/wreq.mjs";
 
 const MODELS_PATH = "/api/models/available";
@@ -40,8 +41,13 @@ const QUOTA_PATH = "/api/user/quota";
 const PROFILE_PATH = "/api/user/profile-summary";
 const VIRTUAL_MODELS = new Set(["yd-fast", "yd-ultra"]);
 
-// 2026.9.4 的模型/配额/档案 GET 不带任何归属参数（keyfrom 只出现在
-// auth/exchange、auth/refresh 的 body 里）。
+// 归属字段的落点按 9.4 的 appendKeyfromQuery 调用点分：模型清单（main.ts:5408）
+// 与档案摘要（main.ts:7308）带，额度（main.ts:7203/7275 直接 fetchWithAuth）、
+// 活动接口和聊天都不带。
+function withQuery(path, auth) {
+  return appendAttribution(`${SERVER_BASE}${path}`, { userId: auth?.uid });
+}
+
 function endpoint(path) {
   return `${SERVER_BASE}${path}`;
 }
@@ -61,7 +67,7 @@ async function responseJson(response) {
 async function readCreditProfile(ctx, auth) {
   try {
     const response = await authorizedFetch(
-      endpoint(PROFILE_PATH),
+      withQuery(PROFILE_PATH, auth),
       { method: "GET", headers: { accept: "application/json" } },
       ctx,
     );
@@ -140,18 +146,24 @@ function authResultFromExchange(data) {
 async function validatePastedTokens(access, refresh, fetchImpl = wreqImpl) {
   let nextAccess = access;
   let nextRefresh = refresh;
-  let modelResponse = await fetchImpl(endpoint(MODELS_PATH), {
-    headers: requestHeaders(nextAccess),
-    signal: AbortSignal.timeout(30_000),
-  });
+  let modelResponse = await fetchImpl(
+    withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }),
+    {
+      headers: withClientIdentity(requestHeaders(nextAccess)),
+      signal: AbortSignal.timeout(30_000),
+    },
+  );
   if (modelResponse.status === 401 && nextRefresh) {
     const rotated = await refreshTokens(nextRefresh, fetchImpl);
     nextAccess = rotated.access;
     nextRefresh = rotated.refresh;
-    modelResponse = await fetchImpl(endpoint(MODELS_PATH), {
-      headers: requestHeaders(nextAccess),
-      signal: AbortSignal.timeout(30_000),
-    });
+    modelResponse = await fetchImpl(
+      withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }),
+      {
+        headers: withClientIdentity(requestHeaders(nextAccess)),
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
   }
   const body = await responseJson(modelResponse);
   if (!modelResponse.ok || !body || body.code !== 0) {
@@ -161,10 +173,13 @@ async function validatePastedTokens(access, refresh, fetchImpl = wreqImpl) {
   }
   let profile = null;
   try {
-    const profileResponse = await fetchImpl(endpoint(PROFILE_PATH), {
-      headers: requestHeaders(nextAccess),
-      signal: AbortSignal.timeout(15_000),
-    });
+    const profileResponse = await fetchImpl(
+      withQuery(PROFILE_PATH, { uid: accountFromAccess(nextAccess).uid }),
+      {
+        headers: requestHeaders(nextAccess),
+        signal: AbortSignal.timeout(15_000),
+      },
+    );
     if (profileResponse.ok) {
       const profileBody = await responseJson(profileResponse);
       if (profileBody?.code === 0) profile = profileBody.data ?? null;
@@ -348,7 +363,13 @@ export async function LobsterAIAuthPlugin({ client } = {}, options = {}) {
       async loader(getAuth) {
         const auth = await readAuth(getAuth);
         if (!auth?.access && !auth?.refresh) return {};
-        const ctx = { getAuth: () => withSession(getAuth), client, fetchImpl: httpFetch };
+        // 聊天是 9.4 带客户端标识头的两条通路之一（另一条是模型清单 GET）。
+        const ctx = {
+          getAuth: () => withSession(getAuth),
+          client,
+          fetchImpl: httpFetch,
+          clientHeaders: true,
+        };
         return {
           baseURL: PROXY_BASE,
           apiKey: PROVIDER,
@@ -376,7 +397,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, options = {}) {
           return { outcome: "failed", message: "LobsterAI 未登录", signIn: SIGN_IN.expired };
         }
         try {
-          return await claimDailyCheckIn({ getAuth, client, fetchImpl: httpFetch, userId: auth?.uid });
+          return await claimDailyCheckIn({ getAuth, client, fetchImpl: httpFetch });
         } catch (error) {
           debug("checkin.failed", { message: error?.message, signIn: error?.signIn });
           return {
@@ -457,9 +478,9 @@ export async function LobsterAIAuthPlugin({ client } = {}, options = {}) {
         };
         try {
           const response = await authorizedFetch(
-            endpoint(MODELS_PATH),
+            withQuery(MODELS_PATH, auth),
             { method: "GET", headers: { accept: "application/json" } },
-            { getAuth: async () => auth, client, fetchImpl: httpFetch },
+            { getAuth: async () => auth, client, fetchImpl: httpFetch, clientHeaders: true },
           );
           const body = await responseJson(response);
           const kept = response.headers.get("X-Magpie-Sign-In") === "kept";

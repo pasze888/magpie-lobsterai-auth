@@ -14,33 +14,42 @@ https://lobsterai-server.youdao.com/api/proxy/v1/chat/completions
    （`tools[]`）不动；**不再**隐藏 DeepSeek Harness 名字（官方产品本身就是 DSH，隐藏它反而更不像官方）。
 2. **Kimi / 思考档位改写**（`lib/request.mjs`、`lib/catalog.mjs`）：见 [模型与思考档位](models.md)。
 3. **归属字段**（`lib/attribution.mjs`）：`firstKeyfrom`/`latestKeyfrom`=`official`、`version`、
-   `uuid`（安装标识）、`userId`（有账号时）。**只**进 `auth/exchange`、`auth/refresh` 的 body
-   和签到 URL；模型的 GET 与聊天请求的 URL 不带它们（9.4 就是这样）。
+   `uuid`（安装标识）、`userId`（有账号时）。落点按 9.4 的 `appendKeyfromQuery` 调用点分：
+   模型清单 GET 与档案摘要 GET 拼在 URL 上，额度 GET、签到接口、聊天 URL 都不拼；
+   `auth/exchange`、`auth/refresh` 放在 body 里。见下表。
 4. **会话字段**（`attachSession`）：Magpie 的会话 id 由 `chat.params` 钩子传进请求管线，
    和本 turn 的用户消息一起写进请求体的 `session_id` / `user_message`。**不发请求头。**
 5. **客户端头**（`lib/request.mjs` `requestHeaders`）：完整桌面端 UA + Chromium client hints +
-   `accept-language` + `X-LobsterAI-Client-Version` / `-Capabilities`（+ 企业账号两个头）。
+   `accept-language`（+ 企业账号两个头）。`X-LobsterAI-Client-Version` / `-Capabilities`
+   只由 `withClientIdentity` 在 9.4 会发的那两条通路上补：聊天请求与模型清单 GET。
 6. **传输**（`lib/wreq.mjs`）：经 **wreq-js**（Rust + BoringSSL）发出，伪装 Chrome 的 TLS 握手
    （JA3/JA4）并走 HTTP/2。Bun 原生 `fetch` 的 ClientHello 不像 Chrome，请求头补不上这一层。
 7. **响应适配**（`lib/request.mjs` + `lib/sse.mjs` / `lib/assemble.mjs` / `lib/stream-error.mjs`）：
    见下节。
 
-## 每个请求带
+## 每个请求带什么
 
-以官方 tag `2026.9.4` 的报文为准：
+以官方 tag `2026.9.4` 的源码为准。客户端标识头与归属字段都不是全局的，按点位分三种组合：
 
-- `Authorization: Bearer <access token>`
-- 完整桌面端 UA（`LobsterAI/2026.9.4 Chrome/144.0.7559.111 Electron/40.2.1`）+ `sec-ch-ua`
-  （`"Not_A Brand";v="8", "Chromium";v="144"`）/ `sec-ch-ua-mobile` / `sec-ch-ua-platform`、`accept-language`
-- `X-LobsterAI-Client-Version: 2026.9.4`、`X-LobsterAI-Client-Capabilities:
-  kimi-k3-agentic-v1,thinking-level-control-v1`
-- `Accept`（`stream:true` 时为 `text/event-stream`）、`Content-Type: application/json`
-- 聊天请求体里的 `session_id` / `user_message`
+| 请求 | `X-LobsterAI-Client-*` | keyfrom | 出处 |
+|---|---|---|---|
+| `POST /api/proxy/v1/chat/completions` | 有 | 无 | `openclawTokenProxy.ts` `buildUpstreamRequestHeaders` |
+| `GET /api/models/available` | 有 | 拼在 URL | `startupCacheWarmup.ts` / `main.ts:5408` |
+| `GET /api/user/profile-summary` | 无 | 拼在 URL | `main.ts:7308` |
+| `GET /api/user/quota` | 无 | 无 | `main.ts:7203`/`:7275` 直接 `fetchWithAuth` |
+| 签到三发（`slot` / `context` / `actions`） | 无 | 无 | `activityClient.ts` 只带 placement 等参数 |
+| `POST /api/auth/exchange`、`auth/refresh` | 无 | body | `withKeyfromBody` |
+
+聊天请求另有：`Accept`（`stream:true` 时为 `text/event-stream`）、`Content-Type: application/json`，
+body 里带 `session_id` / `user_message`。
+
+每个请求都带：`Authorization: Bearer <access token>`、完整桌面端 UA
+（`LobsterAI/2026.9.4 Chrome/144.0.7559.111 Electron/40.2.1`）与配套的 `sec-ch-ua`
+（`"Not_A Brand";v="8", "Chromium";v="144"`）/ `sec-ch-ua-mobile` / `sec-ch-ua-platform`、
+`accept-language`。这几项在 9.4 里由 Electron 自己的网络栈加，插件必须补，否则会漏出 Bun 的特征。
 
 **不发**：`traceparent`、`x-lobster-turn-id`、`x-lobster-user-message`、`x-lobster-session-id`。
 这套 trace 上下文与请求头形式的会话字段都是官方 2026.10 才加的，9.4 没有。
-
-**不发**：模型 GET / 聊天 URL 上的 `firstKeyfrom`/`latestKeyfrom`/`uuid`/`userId`/`version`。
 
 官方客户端的 Electron/Chrome 版本历史、以及这些头是从哪一版开始变化的，见
 [客户端版本历史](client-version-history.md)。

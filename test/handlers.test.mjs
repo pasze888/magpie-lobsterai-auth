@@ -287,6 +287,54 @@ test("models keeps subscription-only entries on a paid plan", async () => {
   assert.ok(models["glm-5.4"]);
 });
 
+test("keyfrom sits only on the GETs 9.4 appends it to", async () => {
+  const seen = [];
+  const fetchImpl = async (url) => {
+    const target = String(url);
+    seen.push(target);
+    if (target.includes("/api/models/available")) {
+      return Response.json({ code: 0, data: [{ modelId: "deepseek-flash", accessible: true }] });
+    }
+    if (target.includes("/api/user/quota")) {
+      return Response.json({ code: 0, data: { subscriptionStatus: "active" } });
+    }
+    if (target.includes("/api/user/profile-summary")) {
+      return Response.json({ code: 0, data: { subscriptionStatus: "active" } });
+    }
+    throw new Error(`unexpected ${target}`);
+  };
+  const plugin = await LobsterAIAuthPlugin({ client: null }, { fetchImpl });
+  await plugin.provider.models({ models: {} }, { auth });
+  await plugin.auth.usage(async () => auth);
+
+  const attribution = (target) =>
+    Object.fromEntries(
+      ["firstKeyfrom", "latestKeyfrom", "version", "uuid", "userId"].map((name) => [
+        name,
+        new URL(target).searchParams.get(name),
+      ]),
+    );
+  const modelsUrl = seen.find((url) => url.includes("/api/models/available"));
+  const profileUrl = seen.find((url) => url.includes("/api/user/profile-summary"));
+  const quotaUrl = seen.find((url) => url.includes("/api/user/quota"));
+  // 9.4：main.ts:5408 与 :7308 用 appendKeyfromQuery，额度（:7203/:7275）不用。
+  assert.deepEqual(attribution(modelsUrl), {
+    firstKeyfrom: "official",
+    latestKeyfrom: "official",
+    version: "2026.9.4",
+    uuid: "test-install-uuid",
+    userId: "u1",
+  });
+  assert.deepEqual(attribution(profileUrl), attribution(modelsUrl));
+  assert.deepEqual(attribution(quotaUrl), {
+    firstKeyfrom: null,
+    latestKeyfrom: null,
+    version: null,
+    uuid: null,
+    userId: null,
+  });
+});
+
 test("models marks a terminal 401 as expired", async () => {
   const fetchImpl = async (url) => {
     if (String(url).includes("/api/auth/refresh")) {

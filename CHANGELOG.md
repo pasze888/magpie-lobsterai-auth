@@ -16,8 +16,11 @@
   - 不再发送 `traceparent`、`x-lobster-turn-id`、`x-lobster-user-message`、`x-lobster-session-id`：
     这套 W3C trace 上下文是官方 2026.10 的 `llmUsageContext.ts` 才加的。
   - 会话 id 与 turn 用户消息改回**请求体**的 `session_id` / `user_message`（9.4 的定义位置）。
-  - 归属字段（`firstKeyfrom`/`latestKeyfrom`/`uuid`/`userId`/`version`）不再拼到模型的 GET
-    与聊天 URL 上；9.4 只把它们放在 `auth/exchange`、`auth/refresh` 的 body 里。
+  - 归属字段（`firstKeyfrom`/`latestKeyfrom`/`uuid`/`userId`/`version`）按 9.4 的
+    `appendKeyfromQuery` 调用点分落：模型清单 GET 与档案摘要 GET 拼在 URL 上，
+    `auth/exchange`/`auth/refresh` 放在 body 里；额度 GET、签到接口、聊天 URL 不拼。
+  - `X-LobsterAI-Client-Version` / `-Capabilities` 只在 9.4 会发它们的两条通路上补
+    （聊天请求、模型清单 GET），额度、档案、登录、签到不再自报客户端标识。
   - `Accept` 在 `stream:true` 时用 `text/event-stream`，`Content-Type` 缺省补 `application/json`，
     与 9.4 转发调用方头的行为一致。
 - `lobsterai_options` 的门控改为服务端模型自报的 `lobsterai-options-v1`（原来是

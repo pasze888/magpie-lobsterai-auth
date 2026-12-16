@@ -373,7 +373,7 @@ test("chat requests go out without keyfrom attribution on the URL", async () => 
   assert.equal(seen[0], "https://example.invalid/api/proxy/v1/chat/completions");
 });
 
-test("a streaming body asks for SSE and carries the 9.4 capabilities", async () => {
+test("a streaming chat asks for SSE and carries the 9.4 client identity", async () => {
   let init;
   const fetchImpl = async (_, next) => {
     init = next;
@@ -387,7 +387,7 @@ test("a streaming body asks for SSE and carries the 9.4 capabilities", async () 
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ model: "deepseek-flash", stream: true, messages: [] }),
     },
-    { getAuth: async () => auth, fetchImpl },
+    { getAuth: async () => auth, fetchImpl, clientHeaders: true },
   );
   assert.equal(init.headers.get("accept"), "text/event-stream");
   assert.equal(init.headers.get("content-type"), "application/json");
@@ -396,6 +396,26 @@ test("a streaming body asks for SSE and carries the 9.4 capabilities", async () 
     "kimi-k3-agentic-v1,thinking-level-control-v1",
   );
   assert.equal(init.headers.get("x-lobsterai-client-version"), "2026.9.4");
+});
+
+test("client identity headers are opt-in, never default", async () => {
+  let init;
+  const fetchImpl = async (_, next) => {
+    init = next;
+    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const auth = { access: "token", refresh: "r1", expires: Date.now() + 3_600_000 };
+  await authorizedFetch(
+    "https://example.invalid/api/user/quota",
+    { method: "GET", headers: { accept: "application/json" } },
+    { getAuth: async () => auth, fetchImpl },
+  );
+  // 9.4 的额度 / 档案 / 登录 / 活动请求一个都不带这两个头
+  assert.equal(init.headers.get("x-lobsterai-client-capabilities"), null);
+  assert.equal(init.headers.get("x-lobsterai-client-version"), null);
+  // 传输层特征仍然在：Electron 自己会带
+  assert.match(init.headers.get("user-agent") || "", /LobsterAI\/2026\.9\.4/);
+  assert.match(init.headers.get("sec-ch-ua") || "", /"Chromium";v="144"/);
 });
 
 test("a model without an off level falls back to its default", () => {

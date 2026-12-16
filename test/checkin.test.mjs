@@ -131,6 +131,26 @@ test("no activity in the slot is inactive", async () => {
   assert.equal(result.outcome, "inactive");
 });
 
+test("check-in URLs carry no keyfrom attribution", async () => {
+  const { ctx, calls } = harness({
+    action: { code: 0, data: { result: { creditsGranted: 100 }, context: contextBody({ claimedToday: true }) } },
+  });
+  await claimDailyCheckIn(ctx);
+  assert.equal(calls.length, 3);
+  for (const call of calls) {
+    const url = new URL(call.url);
+    for (const name of ["firstKeyfrom", "latestKeyfrom", "uuid", "userId", "version"]) {
+      assert.equal(url.searchParams.get(name), null, `${name} must not ride on ${call.url}`);
+    }
+  }
+  // 9.4 的 slot 只带这四个参数（activityClient.ts）
+  const slot = new URL(calls[0].url);
+  assert.equal(slot.searchParams.get("placement"), "desktop_sidebar");
+  assert.equal(slot.searchParams.get("clientVersion"), "2026.9.4");
+  assert.ok(slot.searchParams.get("containerApiVersion"));
+  assert.ok(slot.searchParams.get("platform"));
+});
+
 test("a signed-out check-in reports an expired sign-in", async () => {
   const { ctx } = harness({ action: { code: 51102, message: "login required" } });
   await assert.rejects(() => claimDailyCheckIn(ctx), (error) => error.signIn === "expired");

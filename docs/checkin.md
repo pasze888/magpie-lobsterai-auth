@@ -16,5 +16,7 @@
 返回里的 `until` 是活动时区（LobsterAI 用 `Asia/Shanghai`）的次日 0 点，Magpie 到那个
 时间再问，而不是按本机时区猜。LobsterAI 的「登录送积分」一次性活动不在签到钩子里处理。
 
-签到请求也带客户端的归属字段（`firstKeyfrom`/`latestKeyfrom`=`official`、`uuid`、`userId`、
-`version`）与平台参数；平台按 [请求管线与指纹](request-pipeline.md) 里的“声称平台”发送。
+签到三发只带活动接口自己的参数（slot 的 `placement`/`clientVersion`/`containerApiVersion`/
+`platform`、context 与 actions 的 `configRevision`），**不带**归属字段（keyfrom）也不带客户端标识头
+——9.4 的 `activityClient.ts` 就是这么发的。平台按 [请求管线与指纹](request-pipeline.md) 里的
+“声称平台”发送。

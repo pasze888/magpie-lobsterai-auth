@@ -12,8 +12,9 @@
 - 官方无 Linux 版，非 win/mac 宿主**伪装成 Windows**（UA、client hints、签到 `platform` 一致）；
   可用 `LOBSTERAI_CLIENT_PLATFORM` 覆盖。
 - 请求归属字段对齐官方：`firstKeyfrom`/`latestKeyfrom`=`official` + `uuid` + `userId` + `version`，
-  不再自报 `keyfrom=magpie`。**只**在 `auth/exchange`、`auth/refresh` 的 body 与签到 URL 上，
-  不拼到模型 GET / 聊天的 URL（9.4 就是这样）。
+  不再自报 `keyfrom=magpie`。落点按 9.4 的 `appendKeyfromQuery` 调用点分：模型清单 GET 与
+  档案摘要 GET 拼在 URL 上，`auth/exchange`/`auth/refresh` 放在 body 里，额度 GET、签到接口、
+  聊天 URL 都不带。
 - **报文层对齐官方 tag `2026.9.4`**：2 项 capabilities、`Chrome/144` 的 UA 与 client hints、
   不发 trace 头、`session_id`/`user_message` 回请求体。理由见
   [客户端版本历史](client-version-history.md)。

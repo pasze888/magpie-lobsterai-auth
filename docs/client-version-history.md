@@ -56,7 +56,8 @@
 ## 对本插件的含义
 
 - 插件**实现 `2026.9.4`（40.2.1 时代）的请求面**：2 项 capabilities、无 trace 头、
-  `session_id`/`user_message` 在请求体、keyfrom 只在 auth body 里。UA 也换成
+  `session_id`/`user_message` 在请求体、keyfrom 按点位分（模型清单与档案摘要 GET 拼 URL，
+  额度 / 签到 / 聊天不拼，登录与续期在 body）。UA 也换成
   `Chrome/144.0.7559.111 Electron/40.2.1`，`Request` 的 `X-LobsterAI-Client-Version`
   为 `2026.9.4`。
 - 目标不是"像最新客户端"，而是**服务端看不出差别**：报文里的每个字段都必须是该版本
