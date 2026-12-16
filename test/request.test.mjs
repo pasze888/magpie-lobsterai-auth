@@ -407,7 +407,7 @@ test("client identity headers are opt-in, never default", async () => {
   const auth = { access: "token", refresh: "r1", expires: Date.now() + 3_600_000 };
   await authorizedFetch(
     "https://example.invalid/api/user/quota",
-    { method: "GET", headers: { accept: "application/json" } },
+    { method: "GET" },
     { getAuth: async () => auth, fetchImpl },
   );
   // 9.4 的额度 / 档案 / 登录 / 活动请求一个都不带这两个头
@@ -416,6 +416,14 @@ test("client identity headers are opt-in, never default", async () => {
   // 传输层特征仍然在：Electron 自己会带
   assert.match(init.headers.get("user-agent") || "", /LobsterAI\/2026\.9\.4/);
   assert.match(init.headers.get("sec-ch-ua") || "", /"Chromium";v="144"/);
+  // 9.4 这几条请求没有 Accept，由 Chromium 补 fetch 的默认值
+  assert.equal(init.headers.get("accept"), "*/*");
+  assert.equal(init.headers.get("accept-encoding"), "gzip, deflate, br, zstd");
+  // 不能是导航那一套：sec-fetch-user / upgrade-insecure-requests 只有地址栏
+  // 发起的请求才有，API 调用上出现就是自曝。
+  assert.equal(init.headers.get("sec-fetch-dest"), "empty");
+  assert.equal(init.headers.get("sec-fetch-user"), null);
+  assert.equal(init.headers.get("upgrade-insecure-requests"), null);
 });
 
 test("a model without an off level falls back to its default", () => {

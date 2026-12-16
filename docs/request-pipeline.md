@@ -19,8 +19,12 @@ https://lobsterai-server.youdao.com/api/proxy/v1/chat/completions
    `auth/exchange`、`auth/refresh` 放在 body 里。见下表。
 4. **会话字段**（`attachSession`）：Magpie 的会话 id 由 `chat.params` 钩子传进请求管线，
    和本 turn 的用户消息一起写进请求体的 `session_id` / `user_message`。**不发请求头。**
-5. **客户端头**（`lib/request.mjs` `requestHeaders`）：完整桌面端 UA + Chromium client hints +
-   `accept-language`（+ 企业账号两个头）。`X-LobsterAI-Client-Version` / `-Capabilities`
+5. **传输层头**（`lib/headers.mjs` `transportHeaders`）：完整桌面端 UA + Chromium client hints +
+   `accept-language` + `accept-encoding` + `accept`（默认 `*/*`）+ `sec-fetch-*` + `priority`。
+   wreq 自带的"浏览器默认头"已经关掉（`disableDefaultHeaders`）——它模拟的是一次**顶层导航**，
+   `Accept: text/html…`、`sec-fetch-user: ?1`、`upgrade-insecure-requests: 1` 这些出现在 API
+   调用上就是自曝，所以头必须由插件逐个写全。`requestHeaders` 在这之上加
+   `Authorization`（+ 企业账号两个头）；`X-LobsterAI-Client-Version` / `-Capabilities`
    只由 `withClientIdentity` 在 9.4 会发的那两条通路上补：聊天请求与模型清单 GET。
 6. **传输**（`lib/wreq.mjs`）：经 **wreq-js**（Rust + BoringSSL）发出，伪装 Chrome 的 TLS 握手
    （JA3/JA4）并走 HTTP/2。Bun 原生 `fetch` 的 ClientHello 不像 Chrome，请求头补不上这一层。
@@ -46,7 +50,12 @@ body 里带 `session_id` / `user_message`。
 每个请求都带：`Authorization: Bearer <access token>`、完整桌面端 UA
 （`LobsterAI/2026.9.4 Chrome/144.0.7559.111 Electron/40.2.1`）与配套的 `sec-ch-ua`
 （`"Not_A Brand";v="8", "Chromium";v="144"`）/ `sec-ch-ua-mobile` / `sec-ch-ua-platform`、
-`accept-language`。这几项在 9.4 里由 Electron 自己的网络栈加，插件必须补，否则会漏出 Bun 的特征。
+`accept-language`、`accept-encoding: gzip, deflate, br, zstd`、`sec-fetch-site/mode/dest`、
+`priority`。这几项在 9.4 里由 Electron 自己的网络栈加，插件必须补，否则会漏出 Bun 的特征。
+
+`Accept` 只有两处例外：模型清单 GET 是 `application/json`（`buildServerModelCapabilityHeaders`），
+流式聊天是 `text/event-stream`；其余请求 9.4 不设 `Accept`，由 Chromium 补 fetch 的默认值
+`*/*`。签到三发另带 `Cache-Control: no-store`（`activityClient.ts`）。
 
 **不发**：`traceparent`、`x-lobster-turn-id`、`x-lobster-user-message`、`x-lobster-session-id`。
 这套 trace 上下文与请求头形式的会话字段都是官方 2026.10 才加的，9.4 没有。

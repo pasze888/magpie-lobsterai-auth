@@ -63,7 +63,12 @@ function harness({ slot = slotBody(), context = contextBody(), action } = {}) {
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
     const target = String(url);
-    calls.push({ url: target, method: init.method ?? "GET", body: init.body });
+    calls.push({
+      url: target,
+      method: init.method ?? "GET",
+      body: init.body,
+      headers: new Headers(init.headers),
+    });
     if (target.includes("/api/client-activities/slot")) return Response.json(slot);
     if (target.includes("/actions/check_in")) {
       return Response.json(action ?? { code: 0, data: { result: {}, context: contextBody({ claimedToday: true }) } });
@@ -142,6 +147,12 @@ test("check-in URLs carry no keyfrom attribution", async () => {
     for (const name of ["firstKeyfrom", "latestKeyfrom", "uuid", "userId", "version"]) {
       assert.equal(url.searchParams.get(name), null, `${name} must not ride on ${call.url}`);
     }
+  }
+  // 9.4 的活动请求统一 Cache-Control: no-store，且没有 Accept（activityClient.ts）
+  for (const call of calls) {
+    assert.equal(call.headers.get("cache-control"), "no-store");
+    assert.equal(call.headers.get("accept"), "*/*");
+    assert.equal(call.headers.get("x-lobsterai-client-capabilities"), null);
   }
   // 9.4 的 slot 只带这四个参数（activityClient.ts）
   const slot = new URL(calls[0].url);

@@ -68,7 +68,7 @@ async function readCreditProfile(ctx, auth) {
   try {
     const response = await authorizedFetch(
       withQuery(PROFILE_PATH, auth),
-      { method: "GET", headers: { accept: "application/json" } },
+      { method: "GET" },
       ctx,
     );
     const body = await responseJson(response);
@@ -98,7 +98,7 @@ async function usesSubscriptionModels(ctx, auth) {
   try {
     const response = await authorizedFetch(
       endpoint(QUOTA_PATH),
-      { method: "GET", headers: { accept: "application/json" } },
+      { method: "GET" },
       ctx,
     );
     const body = await responseJson(response);
@@ -419,7 +419,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, options = {}) {
           // to detect a refresh.
           const response = await authorizedFetch(
             endpoint(QUOTA_PATH),
-            { method: "GET", headers: { accept: "application/json" } },
+            { method: "GET" },
             { getAuth, client, fetchImpl: httpFetch },
           );
           const latest = await readAuth(getAuth);

@@ -4,8 +4,9 @@
   Chrome 144（官方 `2026.9.4` 的版本）；但 wreq 的 profile 是"该大版本的典型握手指纹"，
   不是官方 Electron 构建逐字节的 ClientHello。见
   [客户端版本历史](client-version-history.md)。
-- **`sec-fetch-*` / `priority` 未实测。** 9.4 这些请求由主进程的 `net.fetch` 发出，Chromium
-  是否替主进程请求补上这两组头没有实测过；插件目前在所有请求上统一补。要收紧得先在真机上抓包。
+- **`sec-fetch-*` / `priority` 是按 fetch 语义推的，没抓过包。** 9.4 这批请求走主进程的
+  `net.fetch`，插件按"主进程 fetch = `sec-fetch-dest: empty` / `mode: no-cors` / `priority: u=4, i`"
+  显式写死（取值与 Chromium 的 fetch 一致）。是否与真机逐字节相同，要抓一次包才能定。
 - **不做运行时回退。** `wreq-js` native binding 加载失败就直接报错。平台覆盖：mac x64/arm64、
   linux x64/arm64（gnu/musl）、win x64/arm64、android arm64；其它平台不可用。
 - **安装脚本不会运行。** Magpie 的 `bun add` 禁用 postinstall；wreq-js 用预编译 binary 所以没问题，

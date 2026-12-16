@@ -22,7 +22,14 @@
   - `X-LobsterAI-Client-Version` / `-Capabilities` 只在 9.4 会发它们的两条通路上补
     （聊天请求、模型清单 GET），额度、档案、登录、签到不再自报客户端标识。
   - `Accept` 在 `stream:true` 时用 `text/event-stream`，`Content-Type` 缺省补 `application/json`，
-    与 9.4 转发调用方头的行为一致。
+    与 9.4 转发调用方头的行为一致；其余请求不再自称 `application/json`，与 9.4 一样留给
+    Chromium 补 `*/*`。
+  - 关掉 wreq-js 自带的浏览器默认头（`disableDefaultHeaders`）：那套模拟的是顶层导航，
+    会带出 `Accept: text/html…`、`sec-fetch-mode: navigate`、`sec-fetch-user: ?1`、
+    `upgrade-insecure-requests: 1`，官方的 API 调用上一个都不会有。UA、client hints、
+    `accept-language`、`accept-encoding`、`sec-fetch-*`、`priority` 改由 `lib/headers.mjs`
+    逐个写全，登录地址查询 / 登录交换 / 续期这三条自己建头的通路也一并覆盖。
+  - 签到三发补上 9.4 的 `Cache-Control: no-store`。
 - `lobsterai_options` 的门控改为服务端模型自报的 `lobsterai-options-v1`（原来是
   `thinking-level-control-v1`，两者在官方语义里不是一回事）；写入时整体替换该字段，不再合并。
 - `reasoning` 对象与 `reasoningEffort` 别名一律清除：9.4 的 `compat` 映射只产出 `reasoning_effort`。
