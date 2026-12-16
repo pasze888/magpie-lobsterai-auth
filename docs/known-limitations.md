@@ -1,7 +1,8 @@
 # 已知限制
 
-- **传输指纹只能做到 Chrome 家族，不是精确对齐。** wreq-js 最高 `chrome_149` profile，官方当前是
-  Chrome 150。UA 保持 150（对齐当前官方），TLS 停在 149。见
+- **传输指纹只对齐到 Chrome 大版本。** UA、client hints 与 wreq-js 的 TLS profile 都取
+  Chrome 144（官方 `2026.9.4` 的版本）；但 wreq 的 profile 是"该大版本的典型握手指纹"，
+  不是官方 Electron 构建逐字节的 ClientHello。见
   [客户端版本历史](client-version-history.md)。
 - **不做运行时回退。** `wreq-js` native binding 加载失败就直接报错。平台覆盖：mac x64/arm64、
   linux x64/arm64（gnu/musl）、win x64/arm64、android arm64；其它平台不可用。

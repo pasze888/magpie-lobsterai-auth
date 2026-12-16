@@ -7,6 +7,22 @@
 
 ### 变更
 
+- **请求面整体对齐官方 tag `2026.9.4`**（Electron 40.2.1 / Chrome 144），以服务端看到的
+  报文为单位，与官方客户端逐字段一致：
+  - `X-LobsterAI-Client-Version` 改为 `2026.9.4`；`X-LobsterAI-Client-Capabilities` 收敛到
+    该版本自报的两项 `kimi-k3-agentic-v1,thinking-level-control-v1`。
+  - UA / `sec-ch-ua` 改为 `Chrome/144.0.7559.111 Electron/40.2.1`（GREASE 变体 `v="8"`）；
+    wreq-js 的 TLS profile 同步改为 `chrome_144`，不再用 `chrome_149`。
+  - 不再发送 `traceparent`、`x-lobster-turn-id`、`x-lobster-user-message`、`x-lobster-session-id`：
+    这套 W3C trace 上下文是官方 2026.10 的 `llmUsageContext.ts` 才加的。
+  - 会话 id 与 turn 用户消息改回**请求体**的 `session_id` / `user_message`（9.4 的定义位置）。
+  - 归属字段（`firstKeyfrom`/`latestKeyfrom`/`uuid`/`userId`/`version`）不再拼到模型的 GET
+    与聊天 URL 上；9.4 只把它们放在 `auth/exchange`、`auth/refresh` 的 body 里。
+  - `Accept` 在 `stream:true` 时用 `text/event-stream`，`Content-Type` 缺省补 `application/json`，
+    与 9.4 转发调用方头的行为一致。
+- `lobsterai_options` 的门控改为服务端模型自报的 `lobsterai-options-v1`（原来是
+  `thinking-level-control-v1`，两者在官方语义里不是一回事）；写入时整体替换该字段，不再合并。
+- `reasoning` 对象与 `reasoningEffort` 别名一律清除：9.4 的 `compat` 映射只产出 `reasoning_effort`。
 - 静态模型表：`deepseek-flash` 上下文改为 1M（与服务端可选档位最大值一致），新增 `MiniMax-M4`。
 - 静态回退按套餐过滤订阅专有模型：免费账号不显示 `qwen4-max`、`glm-5.4`、
   `kimi-k3.1-pro-highspeed`；套餐状态取 `/api/user/quota`，读取失败按免费处理。
@@ -24,7 +40,6 @@
 - 套餐重置 / 订阅到期时间按 LobsterAI 的无时区北京时间解析（与积分项一致），不再受宿主机时区影响；
   纯日期（如 `2026-12-16`）也能识别。
 - 签到 `until` 在 DST 切换日按目标 0 点的真实偏移计算，不再差 1 小时。
-- 出站请求（含聊天）的 URL 补齐归属字段；401 续期后的重试保持同一个 `traceparent` / turn id。
 - wreq 的平台指纹跟随声称平台（macOS 宿主用 `macos`，其余用 `windows`），与 UA / client hints 一致。
 - `resolveThinkingLevel` 在模型没有 `off` 档时回退到默认档，不再发送未声明的 `off`。
 - 粘贴回调输入中带 `&` 但解析不出 `code` 时按无法识别处理，不再把整串当授权码。

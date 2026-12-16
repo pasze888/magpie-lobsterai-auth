@@ -21,9 +21,11 @@ Kimi、MiniMax、Doubao 等真实模型。
 
 分两类模型、两种发送方式：
 
-- **自带 `thinkingConfig` 的模型**（`deepseek-*`、`glm-*` 等）：走 LobsterAI 私有字段
-  `{"lobsterai_options":{"version":1,"thinking":{"level":"off|high|max"}}}`。
-  对**没有**档位表的模型带这个字段是硬错误，所以只在有表可映射时才写。
+- **自带 `thinkingConfig` 且服务端自报 `lobsterai-options-v1` 的模型**：走 LobsterAI 私有字段
+  `{"lobsterai_options":{"version":1,"thinking":{"level":"off|high|max"}}}`，整体替换、不合并。
+  两个条件缺一不可：`thinking-level-control-v1` 只说明模型提供档位，`lobsterai-options-v1`
+  才说明它接受这个字段（官方 9.4 的 `collectThinkingProfile` 就是这么判的）。没有后者的模型，
+  即使有档位表也走下面的 `reasoning_effort` 透传。
 - **没有 `thinkingConfig` 的模型**（`qwen3.8-*`、`kimi-k3.1-pro`、`MiniMax-*`、`qwen3.7-*` 等）：
   上游照样认 `reasoning_effort`。插件按**逐模型实测**的档位声明，并把 Magpie 的
   `reasoning_effort` 原样透传。没实测过的模型不声明档位（显示“thinks, no levels”）。

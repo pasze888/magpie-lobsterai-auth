@@ -60,26 +60,44 @@ test("maxConcurrency defaults to 4 and follows plugin options", async () => {
   assert.equal(invalid.auth.maxConcurrency, 4);
 });
 
-test("chat.headers sets a sanitized session id only for this provider", async () => {
-  const plugin = await LobsterAIAuthPlugin({ client: null }, { fetchImpl: noNetwork });
+test("the session id is carried in the body, sanitized, for this provider only", async () => {
+  const seen = [];
+  const access = `x.${Buffer.from(JSON.stringify({ sub: "u1", exp: 2_000_000_000 })).toString("base64url")}.y`;
+  const auth = { access, refresh: "r1", expires: Date.now() + 3_600_000, uid: "u1" };
+  const plugin = await LobsterAIAuthPlugin({ client: null }, {
+    fetchImpl: async (url, init) => {
+      seen.push({ url: String(url), headers: new Headers(init?.headers), body: init?.body });
+      return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+    },
+  });
+  const loader = await plugin.auth.loader(async () => auth);
 
-  const out = { headers: {} };
-  await plugin["chat.headers"](
+  const out = {};
+  await plugin["chat.params"](
     { model: { providerID: PROVIDER }, sessionID: "sess/with spaces" },
     out,
   );
-  assert.equal(out.headers["x-lobster-session-id"], "sess_with_spaces");
+  assert.equal(out.sessionId, undefined, "chat.params never adds a header");
+  assert.equal(out.headers, undefined);
 
-  const other = { headers: {} };
-  await plugin["chat.headers"]({ model: { providerID: "other" }, sessionID: "s" }, other);
-  assert.equal(other.headers["x-lobster-session-id"], undefined);
+  await loader.fetch("https://example.invalid/api/proxy/v1/chat/completions", {
+    method: "POST",
+    body: JSON.stringify({ model: "deepseek-flash", messages: [{ role: "user", content: "hi" }] }),
+  });
+  const { headers, body } = seen.at(-1);
+  assert.equal(headers.get("x-lobster-session-id"), null);
+  assert.equal(JSON.parse(body).session_id, "sess_with_spaces");
 
-  const long = { headers: {} };
-  await plugin["chat.headers"](
+  await plugin["chat.params"]({ model: { providerID: "other" }, sessionID: "s" }, {});
+  await plugin["chat.params"](
     { model: { providerID: `${PROVIDER}-plugin` }, sessionID: "x".repeat(200) },
-    long,
+    {},
   );
-  assert.equal(long.headers["x-lobster-session-id"].length, 128);
+  await loader.fetch("https://example.invalid/api/proxy/v1/chat/completions", {
+    method: "POST",
+    body: JSON.stringify({ model: "deepseek-flash", messages: [{ role: "user", content: "hi" }] }),
+  });
+  assert.equal(JSON.parse(seen.at(-1).body).session_id.length, 128);
 });
 
 test("auth.refresh rotates oauth tokens and ignores other auth", async () => {

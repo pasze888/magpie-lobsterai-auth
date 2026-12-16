@@ -22,7 +22,9 @@ test("desktop UA and client hints are consistent, never a Linux build", () => {
   assert.match(ua, /Chrome\//);
   assert.match(ua, /Electron\//);
   assert.match(ua, /(Windows NT|Macintosh)/);
-  assert.match(headers.get("sec-ch-ua") || "", /"Chromium";v="150"/);
+  assert.match(headers.get("sec-ch-ua") || "", /"Chromium";v="144"/);
+  assert.match(headers.get("sec-ch-ua") || "", /"Not_A Brand";v="8"/);
+  assert.match(ua, /Chrome\/144\.0\.7559\.111 Electron\/40\.2\.1/);
   assert.equal(headers.get("sec-ch-ua-mobile"), "?0");
   // 官方无 Linux 版：平台只会是 Windows 或 macOS，且与 UA 一致
   assert.match(platform, /^"(Windows|macOS)"$/);
@@ -31,31 +33,39 @@ test("desktop UA and client hints are consistent, never a Linux build", () => {
   assert.equal(headers.get("accept-language"), "zh-CN");
 });
 
-test("chat requests carry the desktop trace context and user message", () => {
-  const headers = applyClientTrace(
-    new Headers({ accept: "application/json" }),
-    JSON.stringify({
-      model: "deepseek-flash",
-      messages: [
-        { role: "system", content: "sys" },
-        { role: "user", content: "你好" },
-      ],
-    }),
-  );
-  const trace = /^00-([0-9a-f]{32})-([0-9a-f]{16})-01$/.exec(headers.get("traceparent"));
-  assert.ok(trace, "traceparent has the W3C shape");
-  assert.equal(headers.get("x-lobster-turn-id"), trace[1]);
-  assert.equal(headers.get("x-lobster-user-message"), "%E4%BD%A0%E5%A5%BD");
+test("2026.9.4 sends no trace context or x-lobster-* headers", () => {
+  const headers = applyClientTrace(new Headers({ accept: "application/json" }));
+  for (const name of ["traceparent", "x-lobster-turn-id", "x-lobster-user-message", "x-lobster-session-id"]) {
+    assert.equal(headers.get(name), null, `${name} must not be sent`);
+  }
   assert.equal(headers.get("sec-fetch-site"), "none");
+  assert.equal(headers.get("priority"), "u=4, i");
 });
 
-test("a lone surrogate in the user message does not break the trace headers", () => {
-  const headers = applyClientTrace(
-    new Headers(),
-    JSON.stringify({ messages: [{ role: "user", content: "\ud800 hi" }] }),
+test("the session id and user message ride in the body", () => {
+  const out = JSON.parse(
+    adaptRequestBody(
+      JSON.stringify({
+        model: "deepseek-flash",
+        messages: [
+          { role: "system", content: "sys" },
+          { role: "user", content: "你好" },
+        ],
+      }),
+      undefined,
+      { id: "sess_1" },
+    ),
   );
-  assert.ok(headers.get("traceparent"));
-  assert.equal(headers.get("x-lobster-user-message"), "%EF%BF%BD%20hi");
+  assert.equal(out.session_id, "sess_1");
+  assert.equal(out.user_message, "你好");
+});
+
+test("a turn without a session id omits session_id", () => {
+  const out = JSON.parse(
+    adaptRequestBody(JSON.stringify({ messages: [{ role: "user", content: "hi" }] }), undefined, {}),
+  );
+  assert.equal("session_id" in out, false);
+  assert.equal(out.user_message, "hi");
 });
 
 test("keeps DeepSeek Harness text but strips resale signatures", () => {
@@ -98,13 +108,31 @@ test("rewords resale signatures in every message role", () => {
   assert.equal(output.messages[2].content, input.messages[2].content);
 });
 
-test("thinking effort is folded into lobsterai_options", () => {
+const OPTIONS_MODEL = "test-options-model";
+rememberServerModels([
+  {
+    modelId: OPTIONS_MODEL,
+    modelName: "Options",
+    supportsThinking: true,
+    requestCapabilities: ["thinking-level-control-v1", "lobsterai-options-v1"],
+    thinkingConfig: {
+      options: [
+        { level: "off", openclawLevel: "off" },
+        { level: "high", openclawLevel: "high" },
+        { level: "max", openclawLevel: "xhigh" },
+      ],
+      defaultLevel: "high",
+    },
+  },
+]);
+
+test("thinking effort is folded into lobsterai_options when the model opts in", () => {
   const text = JSON.stringify({
-    model: "deepseek-flash",
+    model: OPTIONS_MODEL,
     reasoning_effort: "xhigh",
     messages: [{ role: "user", content: "hi" }],
   });
-  const out = JSON.parse(adaptRequestBody(text, "deepseek-flash"));
+  const out = JSON.parse(adaptRequestBody(text, OPTIONS_MODEL));
   assert.deepEqual(out.lobsterai_options, {
     version: 1,
     thinking: { level: "max" },
@@ -112,23 +140,23 @@ test("thinking effort is folded into lobsterai_options", () => {
   assert.equal("reasoning_effort" in out, false);
 });
 
-test("effort aliases are removed without losing unrelated options", () => {
+test("lobsterai_options is replaced wholesale, never merged", () => {
   const out = JSON.parse(adaptRequestBody(JSON.stringify({
-    model: "deepseek-flash", reasoning_effort: "xhigh", reasoningEffort: "low",
+    model: OPTIONS_MODEL,
+    reasoning_effort: "xhigh",
+    reasoningEffort: "low",
     reasoning: { effort: "low", summary: "auto" },
-    lobsterai_options: { extra: true, thinking: { budget: 100 } },
-  })));
-  assert.deepEqual(out.reasoning, { summary: "auto" });
+    lobsterai_options: { extra: true, version: 7, thinking: { budget: 100 } },
+  }), OPTIONS_MODEL));
+  assert.equal("reasoning" in out, false);
   assert.equal(out.reasoningEffort, undefined);
-  assert.deepEqual(out.lobsterai_options, {
-    version: 1, extra: true, thinking: { budget: 100, level: "max" },
-  });
+  assert.deepEqual(out.lobsterai_options, { version: 1, thinking: { level: "max" } });
   assert.equal(applyKimiK3Contract({ reasoning: { effort: "low" } }).reasoning, undefined);
 });
 
 test("JSON bodies preserve options across binary and Request inputs", async () => {
   const url = "https://example.invalid/chat";
-  const text = JSON.stringify({ model: "deepseek-flash", reasoning: { effort: "xhigh" } });
+  const text = JSON.stringify({ model: OPTIONS_MODEL, reasoning_effort: "xhigh" });
   const bytes = new TextEncoder().encode(text);
   const headers = { "content-type": "application/json", "content-length": String(bytes.length) };
   const ctx = {
@@ -167,9 +195,44 @@ test("a consumed upload returns the original 401 without resending", async () =>
 
 test("a missing effort uses the model default", () => {
   const out = JSON.parse(
-    adaptRequestBody(JSON.stringify({ model: "glm-5.3-flash" }), "glm-5.3-flash"),
+    adaptRequestBody(JSON.stringify({ model: OPTIONS_MODEL }), OPTIONS_MODEL),
   );
-  assert.deepEqual(out.lobsterai_options.thinking, { level: "max" });
+  assert.deepEqual(out.lobsterai_options.thinking, { level: "high" });
+});
+
+test("a model without lobsterai-options-v1 passes reasoning_effort through", () => {
+  rememberServerModels([{
+    modelId: "test-options-not-advertised",
+    modelName: "Not advertised",
+    supportsThinking: true,
+    requestCapabilities: ["thinking-level-control-v1"],
+    thinkingConfig: {
+      options: [{ level: "high", openclawLevel: "high" }],
+      defaultLevel: "high",
+    },
+  }]);
+  const out = JSON.parse(adaptRequestBody(
+    JSON.stringify({ model: "test-options-not-advertised", reasoning_effort: "high" }),
+    "test-options-not-advertised",
+  ));
+  assert.equal("lobsterai_options" in out, false);
+  assert.equal(out.reasoning_effort, "high");
+});
+
+test("a model unknown to the catalog never gets lobsterai_options", () => {
+  const out = JSON.parse(adaptRequestBody(
+    JSON.stringify({
+      model: "not-in-the-catalog",
+      reasoning_effort: "high",
+      reasoningEffort: "low",
+      reasoning: { effort: "low", summary: "auto" },
+    }),
+    "not-in-the-catalog",
+  ));
+  assert.equal("lobsterai_options" in out, false);
+  assert.equal(out.reasoning_effort, "high");
+  assert.equal("reasoningEffort" in out, false);
+  assert.equal("reasoning" in out, false);
 });
 
 test("Kimi K3 sends its fixed contract", () => {
@@ -209,51 +272,6 @@ test("Kimi K3 never sends lobsterai_options", () => {
   );
   assert.equal("lobsterai_options" in out, false);
   assert.equal(out.reasoning_effort, "max");
-});
-
-test("lobsterai_options follows the server request capability", () => {
-  rememberServerModels([
-    {
-      modelId: "test-with-options",
-      modelName: "With options",
-      supportsThinking: true,
-      requestCapabilities: ["thinking-level-control-v1"],
-      thinkingConfig: {
-        options: [{ level: "high", openclawLevel: "high" }],
-        defaultLevel: "high",
-      },
-    },
-    {
-      modelId: "test-without-options",
-      modelName: "Without options",
-      supportsThinking: true,
-      requestCapabilities: [],
-      thinkingConfig: {
-        options: [{ level: "high", openclawLevel: "high" }],
-        defaultLevel: "high",
-      },
-    },
-  ]);
-  const withOptions = JSON.parse(
-    adaptRequestBody(
-      JSON.stringify({ model: "test-with-options", reasoning_effort: "high" }),
-      "test-with-options",
-    ),
-  );
-  assert.deepEqual(withOptions.lobsterai_options, {
-    version: 1,
-    thinking: { level: "high" },
-  });
-  assert.equal("reasoning_effort" in withOptions, false);
-
-  const withoutOptions = JSON.parse(
-    adaptRequestBody(
-      JSON.stringify({ model: "test-without-options", reasoning_effort: "high" }),
-      "test-without-options",
-    ),
-  );
-  assert.equal("lobsterai_options" in withoutOptions, false);
-  assert.equal(withoutOptions.reasoning_effort, "high");
 });
 
 test("thinking level resolution accepts server and OpenClaw spellings", () => {
@@ -337,7 +355,7 @@ test("transport emulation follows the claimed platform", () => {
   }
 });
 
-test("every outbound request carries attribution on the URL", async () => {
+test("chat requests go out without keyfrom attribution on the URL", async () => {
   const seen = [];
   const fetchImpl = async (url) => {
     seen.push(String(url));
@@ -352,36 +370,32 @@ test("every outbound request carries attribution on the URL", async () => {
     },
     { getAuth: async () => auth, fetchImpl },
   );
-  const parsed = new URL(seen[0]);
-  assert.equal(parsed.searchParams.get("firstKeyfrom"), "official");
-  assert.equal(parsed.searchParams.get("latestKeyfrom"), "official");
-  assert.equal(parsed.searchParams.get("userId"), "u1");
-  assert.ok(parsed.searchParams.get("uuid"));
-  assert.ok(parsed.searchParams.get("version"));
+  assert.equal(seen[0], "https://example.invalid/api/proxy/v1/chat/completions");
 });
 
-test("a refreshed retry keeps the same turn id", async () => {
-  const turnIds = [];
-  const fetchImpl = async (url, init) => {
-    if (String(url).includes("/api/auth/refresh")) {
-      return Response.json({ code: 0, data: { accessToken: "new", refreshToken: "r2" } });
-    }
-    turnIds.push(init.headers.get("x-lobster-turn-id"));
-    if (turnIds.length === 1) return new Response("{}", { status: 401 });
+test("a streaming body asks for SSE and carries the 9.4 capabilities", async () => {
+  let init;
+  const fetchImpl = async (_, next) => {
+    init = next;
     return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
   };
-  const auth = { access: "old", refresh: "r1", expires: Date.now() + 3_600_000, uid: "u1" };
+  const auth = { access: "token", refresh: "r1", expires: Date.now() + 3_600_000 };
   await authorizedFetch(
     "https://example.invalid/api/proxy/v1/chat/completions",
     {
       method: "POST",
-      body: JSON.stringify({ model: "deepseek-flash", messages: [{ role: "user", content: "hi" }] }),
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ model: "deepseek-flash", stream: true, messages: [] }),
     },
     { getAuth: async () => auth, fetchImpl },
   );
-  assert.equal(turnIds.length, 2);
-  assert.ok(turnIds[0]);
-  assert.equal(turnIds[0], turnIds[1]);
+  assert.equal(init.headers.get("accept"), "text/event-stream");
+  assert.equal(init.headers.get("content-type"), "application/json");
+  assert.equal(
+    init.headers.get("x-lobsterai-client-capabilities"),
+    "kimi-k3-agentic-v1,thinking-level-control-v1",
+  );
+  assert.equal(init.headers.get("x-lobsterai-client-version"), "2026.9.4");
 });
 
 test("a model without an off level falls back to its default", () => {

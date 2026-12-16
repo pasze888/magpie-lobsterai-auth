@@ -4,10 +4,9 @@
 版本，以及随之变化的**请求面**（请求头、请求体、归属字段）。目的是解释本插件
 为什么把 UA 固定成某一版、以及哪些"伪装"在技术上做不到一致。
 
-> 结论先行：**当前官方 = Electron 43.5.0 / Chrome 150.0.7871.250。本插件的
-> UA 固定为 Chrome 150.0.7871.250。** 传输层用 wreq-js，最高只到 `chrome_149`
-> profile，所以 TLS 与 UA 之间存在一个 Chrome 大版本差（150 vs 149）——这是工具
-> 能力上限，接受它，不要为了迁就 TLS 把 UA 降到 149。
+> 结论先行：**当前官方 = Electron 43.5.0 / Chrome 150.0.7871.250，但本插件对齐的是
+> tag `2026.9.4` = Electron 40.2.1 / Chrome 144.0.7559.111。** UA、client hints 与
+> wreq-js 的 TLS profile 三者都固定在 Chrome 144，逐项一致。
 
 ## 版本时间线
 
@@ -56,15 +55,12 @@
 
 ## 对本插件的含义
 
-- 本插件实现的是**新版（DeepSeek Harness 之后）**的请求面：**5 项 capabilities +
-  trace 三元组 + `x-lobster-*` 头 + keyfrom/uuid/userId**。这与**当前官方一致**，
-  但与 40.2.1 时代不同。
-- 因此要"伪装成老的 40.2.1 客户端"并不能只改 UA：还得把 capabilities 退回 2 项、
-  去掉 trace 头、把 session/user_message 放回 body，并且 TLS 也要是 Chrome 144
-  （wreq 没有）。三者凑不齐，实际不可行。
-- 传输层用 wreq-js 伪装 Chrome TLS，最高 `chrome_149`；官方是 Chrome 150。
-  于是只能二选一：
-  1. **UA 保持 150（= 当前官方真实值），TLS 停在 149** —— 本插件采用；牺牲
-     UA/TLS 的版本一致性，保住最可靠的"UA 与官方逐字一致"。
-  2. UA 也降到 149 —— UA 与 TLS 自洽，但 UA 既不是当前官方(150)、也不是老官方(144)，
-     等于自报一个官方从未发布的版本。不推荐。
+- 插件**实现 `2026.9.4`（40.2.1 时代）的请求面**：2 项 capabilities、无 trace 头、
+  `session_id`/`user_message` 在请求体、keyfrom 只在 auth body 里。UA 也换成
+  `Chrome/144.0.7559.111 Electron/40.2.1`，`Request` 的 `X-LobsterAI-Client-Version`
+  为 `2026.9.4`。
+- 目标不是"像最新客户端"，而是**服务端看不出差别**：报文里的每个字段都必须是该版本
+  真的会发的值。声称 5 项 capabilities 却发不了新版的报文，比降版更可疑。
+- TLS 也一致：wreq-js 的 profile 表覆盖 `chrome_100` … `chrome_149`，
+  本插件取 `chrome_144`（`lib/wreq.mjs` 的 `WREQ_BROWSER`），与 UA 的
+  `Chrome/144.0.7559.111` 对得上。

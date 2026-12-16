@@ -54,8 +54,8 @@ test("usage reads quota and profile with the freshest auth", async () => {
   assert.equal(usage.balance, "270 credits");
   assert.equal(usage.signIn, "kept");
   assert.equal(calls.length, 2);
-  assert.match(calls[0], /\/api\/user\/quota\?/);
-  assert.match(calls[0], /userId=u1/);
+  assert.equal(calls[0], "https://lobsterai-server.youdao.com/api/user/quota");
+
 });
 
 test("usage reports a renewal when the request refreshed the token", async () => {

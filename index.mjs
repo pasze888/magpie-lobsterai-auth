@@ -41,8 +41,10 @@ const QUOTA_PATH = "/api/user/quota";
 const PROFILE_PATH = "/api/user/profile-summary";
 const VIRTUAL_MODELS = new Set(["yd-fast", "yd-ultra"]);
 
-function withQuery(path, auth) {
-  return appendAttribution(`${SERVER_BASE}${path}`, { userId: auth?.uid });
+// 2026.9.4 的模型/配额/档案 GET 不带任何归属参数（keyfrom 只出现在
+// auth/exchange、auth/refresh 的 body 里）。
+function endpoint(path) {
+  return `${SERVER_BASE}${path}`;
 }
 
 function sessionHeader(value) {
@@ -60,7 +62,7 @@ async function responseJson(response) {
 async function readCreditProfile(ctx, auth) {
   try {
     const response = await authorizedFetch(
-      withQuery(PROFILE_PATH, auth),
+      endpoint(PROFILE_PATH),
       { method: "GET", headers: { accept: "application/json" } },
       ctx,
     );
@@ -90,7 +92,7 @@ function paidPlan(data) {
 async function usesSubscriptionModels(ctx, auth) {
   try {
     const response = await authorizedFetch(
-      withQuery(QUOTA_PATH, auth),
+      endpoint(QUOTA_PATH),
       { method: "GET", headers: { accept: "application/json" } },
       ctx,
     );
@@ -139,7 +141,7 @@ function authResultFromExchange(data) {
 async function validatePastedTokens(access, refresh, fetchImpl = wreqImpl) {
   let nextAccess = access;
   let nextRefresh = refresh;
-  let modelResponse = await fetchImpl(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
+  let modelResponse = await fetchImpl(endpoint(MODELS_PATH), {
     headers: requestHeaders(nextAccess),
     signal: AbortSignal.timeout(30_000),
   });
@@ -147,7 +149,7 @@ async function validatePastedTokens(access, refresh, fetchImpl = wreqImpl) {
     const rotated = await refreshTokens(nextRefresh, fetchImpl);
     nextAccess = rotated.access;
     nextRefresh = rotated.refresh;
-    modelResponse = await fetchImpl(withQuery(MODELS_PATH, { uid: accountFromAccess(nextAccess).uid }), {
+    modelResponse = await fetchImpl(endpoint(MODELS_PATH), {
       headers: requestHeaders(nextAccess),
       signal: AbortSignal.timeout(30_000),
     });
@@ -160,7 +162,7 @@ async function validatePastedTokens(access, refresh, fetchImpl = wreqImpl) {
   }
   let profile = null;
   try {
-    const profileResponse = await fetchImpl(withQuery(PROFILE_PATH, { uid: accountFromAccess(nextAccess).uid }), {
+    const profileResponse = await fetchImpl(endpoint(PROFILE_PATH), {
       headers: requestHeaders(nextAccess),
       signal: AbortSignal.timeout(15_000),
     });
@@ -202,6 +204,13 @@ export async function LobsterAIAuthPlugin({ client } = {}, options = {}) {
     Number.isInteger(settings.maxConcurrency) && settings.maxConcurrency > 0
       ? settings.maxConcurrency
       : DEFAULT_MAX_CONCURRENCY;
+  // Magpie 的会话 id 由 chat.params 传进来；9.4 要把它放进请求体的 session_id，
+  // 所以挂到每次 getAuth 的结果上带进请求管线。
+  let sessionId = "";
+  const withSession = async (getAuth) => {
+    const auth = await getAuth();
+    return auth && typeof auth === "object" ? { ...auth, sessionId } : auth;
+  };
   return {
     config: async (cfg) => {
       cfg.provider ??= {};
@@ -340,7 +349,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, options = {}) {
       async loader(getAuth) {
         const auth = await readAuth(getAuth);
         if (!auth?.access && !auth?.refresh) return {};
-        const ctx = { getAuth, client, fetchImpl: httpFetch };
+        const ctx = { getAuth: () => withSession(getAuth), client, fetchImpl: httpFetch };
         return {
           baseURL: PROXY_BASE,
           apiKey: PROVIDER,
@@ -389,7 +398,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, options = {}) {
           // userId); read it again afterwards to detect a refresh.
           const before = await readAuth(getAuth);
           const response = await authorizedFetch(
-            withQuery(QUOTA_PATH, before ?? auth),
+            endpoint(QUOTA_PATH),
             { method: "GET", headers: { accept: "application/json" } },
             { getAuth, client, fetchImpl: httpFetch },
           );
@@ -449,7 +458,7 @@ export async function LobsterAIAuthPlugin({ client } = {}, options = {}) {
         };
         try {
           const response = await authorizedFetch(
-            withQuery(MODELS_PATH, auth),
+            endpoint(MODELS_PATH),
             { method: "GET", headers: { accept: "application/json" } },
             { getAuth: async () => auth, client, fetchImpl: httpFetch },
           );
@@ -489,14 +498,13 @@ export async function LobsterAIAuthPlugin({ client } = {}, options = {}) {
       },
     },
 
-    "chat.headers": async (input, output) => {
+    // 9.4 把会话 id 放在请求体（session_id），不是请求头。这里只是把 Magpie 的
+    // 会话 id 交给 lib/request.mjs 注入 body；头一个都不加。
+    "chat.params": async (input, output) => {
       const providerId = input?.model?.providerID ?? input?.provider?.info?.id;
       if (providerId !== PROVIDER && providerId !== `${PROVIDER}-plugin`) return;
       const id = sessionHeader(input?.sessionID);
-      if (id) {
-        output.headers ??= {};
-        output.headers["x-lobster-session-id"] = id;
-      }
+      if (id) sessionId = id;
     },
   };
 }
