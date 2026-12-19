@@ -2,6 +2,10 @@
 
 本插件直接连 LobsterAI 的模型代理，不启动桌面客户端：
 
+> 本文描述插件**当前实现**的请求面。与官方 tag `2026.9.4` 客户端的逐项核对结果
+> （哪些一致、哪些不一致、哪些未验证）见
+> [与官方 9.4 的报文差异](official-9.4-parity.md)。
+
 ```text
 https://lobsterai-server.youdao.com/api/proxy/v1/chat/completions
 ```

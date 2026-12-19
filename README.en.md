@@ -80,6 +80,8 @@ requests and turns in-stream errors into real status codes.
   [docs/request-pipeline.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/request-pipeline.md)
 - Official Electron/Chrome version history:
   [docs/client-version-history.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/client-version-history.md)
+- Item-by-item comparison against the official 2026.9.4 client (matching / differing / unverified):
+  [docs/official-9.4-parity.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/official-9.4-parity.md)
 - Transport/proxy/unverified:
   [docs/known-limitations.md](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/known-limitations.md)
 
@@ -92,6 +94,7 @@ All detailed docs are in `docs/` (Chinese):
 [usage](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/usage.md),
 [check-in](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/checkin.md),
 [request pipeline](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/request-pipeline.md),
+[parity with official 9.4](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/official-9.4-parity.md),
 [privacy](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/security-privacy.md),
 [FAQ](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/faq.md),
 [client version history](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/client-version-history.md),

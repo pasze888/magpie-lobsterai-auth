@@ -89,6 +89,7 @@ magpie quota
 
 - 管线、头、环境变量、SSE/错误：[请求管线与指纹](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/request-pipeline.md)
 - 官方 Electron/Chrome 版本历史：[客户端版本历史](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/client-version-history.md)
+- 与官方 9.4 的逐项核对（一致项 / 差异项 / 未验证项）：[报文差异](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/official-9.4-parity.md)
 - 传输/代理/未验证项：[已知限制](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/known-limitations.md)
 
 ## 常见问题
@@ -109,6 +110,7 @@ magpie quota
 - [积分用量](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/usage.md)
 - [每日签到](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/checkin.md)
 - [请求管线与指纹](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/request-pipeline.md)
+- [与官方 9.4 的报文差异](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/official-9.4-parity.md)
 - [登录信息与隐私](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/security-privacy.md)
 - [常见问题](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/faq.md)
 - [客户端版本历史](https://github.com/pasze888/magpie-lobsterai-auth/blob/main/docs/client-version-history.md)

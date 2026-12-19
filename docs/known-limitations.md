@@ -1,5 +1,7 @@
 # 已知限制
 
+- **与官方 9.4 的逐项核对**（一致项 / 差异项 / 未验证项 / 待决项）见
+  [与官方 9.4 的报文差异](official-9.4-parity.md)。
 - **传输指纹只对齐到 Chrome 大版本。** UA、client hints 与 wreq-js 的 TLS profile 都取
   Chrome 144（官方 `2026.9.4` 的版本）；但 wreq 的 profile 是"该大版本的典型握手指纹"，
   不是官方 Electron 构建逐字节的 ClientHello。见
